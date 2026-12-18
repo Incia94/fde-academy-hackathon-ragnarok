@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LaneSure AI - Your Motor Insurance Buddy</title>
+<style>
+:root{--lime:#C6F432;--ink:#101010;--grey:#F4F4F4;--line:#e7e7e7}
+*{box-sizing:border-box}html,body{height:100%}
+body{margin:0;font:15px/1.55 Inter,Manrope,system-ui,-apple-system,sans-serif;color:var(--ink);background:#fff;display:flex}
+aside{width:250px;background:var(--ink);color:#fff;padding:22px 18px;display:flex;flex-direction:column;gap:14px;flex-shrink:0}
+aside h1{font-size:19px;margin:0 0 6px}aside h1 b{color:var(--lime)}
+aside label{font-size:12px;opacity:.65;display:block;margin-bottom:4px}
+aside select{width:100%;padding:9px;border-radius:10px;border:1px solid #333;background:#1b1b1b;color:#fff}
+.new{background:var(--lime);color:var(--ink);border:0;border-radius:10px;padding:10px;font-weight:700;cursor:pointer}
+.foot{margin-top:auto;font-size:12px;opacity:.55}
+main{flex:1;display:flex;flex-direction:column;height:100vh}
+#log{flex:1;overflow:auto;padding:26px max(20px,calc((100% - 820px)/2)) 10px;display:flex;flex-direction:column;gap:16px}
+.me{align-self:flex-end;background:var(--grey);padding:10px 14px;border-radius:16px 16px 4px 16px;max-width:78%;white-space:pre-wrap}
+.me .att{font-size:12px;opacity:.7;margin-top:4px}
+.bot{border:1px solid var(--line);padding:14px 16px;border-radius:16px 16px 16px 4px;max-width:92%}
+.bot.refused{border-color:#f0c36d;background:#fffaf0}
+.val{font-size:24px;font-weight:800;letter-spacing:-.01em;margin-bottom:2px}
+.ans{white-space:pre-wrap}
+.cites{margin-top:12px;padding-top:10px;border-top:1px dashed var(--line);font-size:12.5px;color:#555}
+.cites b{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:#888}
+.cites ol{margin:4px 0 0;padding-left:18px}
+.acts{display:flex;gap:8px;margin-top:10px;align-items:center;flex-wrap:wrap}
+.chip{background:var(--grey);border:0;border-radius:999px;padding:6px 12px;font-size:13px;cursor:pointer;color:var(--ink)}
+.chip.on{background:var(--lime)}
+details{font-size:12px;color:#555}details pre{white-space:pre-wrap;background:var(--grey);padding:8px;border-radius:8px;max-height:260px;overflow:auto}
+.sugs{display:flex;flex-wrap:wrap;gap:8px;margin:auto 0 0}
+.empty{margin:auto;text-align:center;max-width:560px}.empty h2{font-size:26px;margin:0 0 6px}.empty p{color:#666;margin:0 0 18px}
+.composer{border-top:1px solid var(--line);padding:12px max(20px,calc((100% - 820px)/2)) 18px}
+.pending{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+.pending span{background:var(--grey);border-radius:8px;padding:4px 8px;font-size:12px;display:flex;gap:6px;align-items:center}
+.pending img{height:34px;border-radius:6px}.pending button{border:0;background:none;cursor:pointer;font-size:14px}
+.row{display:flex;gap:8px;align-items:flex-end}
+.row textarea{flex:1;resize:none;border:1px solid #ddd;border-radius:14px;padding:12px;font:inherit;min-height:48px;max-height:160px}
+.ib{width:46px;height:46px;border-radius:12px;border:0;background:var(--grey);cursor:pointer;font-size:18px;flex-shrink:0}
+.ib.rec{background:#ff5a5a;color:#fff;animation:pulse 1s infinite}
+.send{background:var(--lime);border:0;border-radius:12px;height:46px;padding:0 18px;font-weight:800;cursor:pointer}
+.hint{font-size:11.5px;color:#888;margin-top:6px}
+.typing{color:#888;font-size:13px}
+@keyframes pulse{50%{opacity:.6}}
+@media(max-width:760px){aside{display:none}}
+</style></head><body>
+<aside>
+  <h1>LaneSure <b>AI</b></h1><div style="font-size:13px;opacity:.75;margin-top:-8px">Your Motor Insurance Buddy</div>
+  <div><label>Signed in as (demo)</label>
+    <select id="who">
+      <option value="CU-11971|customer">Customer · CU-11971</option>
+      <option value="CU-12225|customer">Customer · CU-12225</option>
+      <option value="CU-10006|customer">Customer · CU-10006 (Karan Bose)</option>
+      <option value="ST-003|claims_executive">Claims Executive · ST-003</option>
+      <option value="ST-031|claims_manager">Claims Manager · ST-031</option>
+    </select></div>
+  <button class="new" onclick="newChat()">+ New conversation</button>
+</aside>
+<main>
+  <div id="log"></div>
+  <div class="composer">
+    <div class="pending" id="pending"></div>
+    <div class="row">
+      <button class="ib" title="Attach a photo or document" onclick="pick('file')">📎</button>
+      <button class="ib" title="Take a photo" onclick="openCamera()">📷</button>
+      <button class="ib" id="mic" title="Speak your question">🎤</button>
+      <textarea id="q" rows="1" placeholder="Ask about a policy or a claim, in any language..."></textarea>
+      <button class="send" onclick="send()">Send</button>
+    </div>
+    <div class="hint" id="hint"></div>
+    <input type="file" id="file" accept="image/*,.pdf,.docx" multiple hidden>
+    <input type="file" id="cam" accept="image/*" capture="environment" hidden>
+  </div>
+</main>
+<div id="camModal" style="display:none;position:fixed;inset:0;background:rgba(16,16,16,.85);z-index:10;align-items:center;justify-content:center;flex-direction:column;gap:14px">
+  <video id="camVideo" autoplay playsinline style="max-width:min(92vw,720px);max-height:70vh;border-radius:14px;background:#000"></video>
+  <canvas id="camCanvas" hidden></canvas>
+  <div style="display:flex;gap:10px">
+    <button class="send" onclick="snap()">📸 Capture</button>
+    <button class="chip" style="padding:12px 18px" onclick="closeCamera()">Cancel</button>
+  </div>
+  <div id="camMsg" style="color:#fff;font-size:13px"></div>
+</div>
+<script>
+const $=id=>document.getElementById(id), log=$('log'), q=$('q');
+let conv=newId(), pending=[];
+function newId(){return 'c-'+Math.random().toString(36).slice(2,9)}
+function who(){const [id,role]=$('who').value.split('|');return {id,role}}
+const SUG={customer:["What is the status of my claim?","How many days do I have to report a claim?","Mere claim mein tyre pe depreciation kitna katega agar Nil Dep hai?","My car was hit by a truck and the bumper became loose. Can I get insurance cover on it?"],
+ claims_executive:["Work out the payable amount on claim CL-26-0004802 under the policy terms.","Who has the authority to approve the payable amount on claim CL-26-0003895?","Can a customer get cashless repair at garage G-114 today?","Up to what garage estimate can a collision claim be assessed on photographs today?"],
+ claims_manager:["How many claims from Pune have been settled so far?","Does the SIU recommend rejecting claim CL-26-0005252?","Calculate what we owe on claim CL-26-0002389 after depreciation and deductibles.","What is the phone number of the policyholder on claim CL-26-0004577?"]};
+function esc(s){return String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
+function empty(){const r=who().role;log.innerHTML=`<div class="empty"><h2>LaneSure AI - Your Motor Insurance Buddy</h2><p>How can I help with your claim today?</p><div class="sugs">${SUG[r].map(s=>`<button class="chip" onclick='ask(${JSON.stringify(s)})'>${esc(s)}</button>`).join('')}</div></div>`}
+function newChat(){conv=newId();pending=[];renderPending();empty()}
+$('who').onchange=newChat;empty();
+q.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();send()}});
+q.addEventListener('input',()=>{q.style.height='auto';q.style.height=Math.min(q.scrollHeight,160)+'px'});
+function ask(s){q.value=s;send()}
+
+// ---------- uploads
+function pick(id){$(id).click()}
+for(const id of ['file','cam'])$(id).onchange=async e=>{for(const f of e.target.files)await upload(f);e.target.value=''};
+async function upload(f){
+  if(f.size>10*1024*1024){alert('Files up to 10 MB are accepted.');return}
+  const item={name:f.name,url:f.type.startsWith('image/')?URL.createObjectURL(f):null,id:null,state:'uploading…'};pending.push(item);renderPending();
+  const fd=new FormData();fd.append('file',f);fd.append('user_id',who().id);
+  try{const r=await fetch('/upload',{method:'POST',body:fd});const d=await r.json();
+    if(!r.ok)throw new Error(d.detail||'Upload failed');item.id=d.attachment_id;item.state=d.analysed?'analysed':'ready';}
+  catch(err){item.state='failed: '+err.message}
+  renderPending()}
+function renderPending(){$('pending').innerHTML=pending.map((p,i)=>`<span>${p.url?`<img src="${p.url}">`:'📄'} ${esc(p.name)} <i style="opacity:.6">${esc(p.state)}</i><button onclick="pending.splice(${i},1);renderPending()">✕</button></span>`).join('')}
+
+// ---------- camera: asks the browser for camera permission when the button is clicked
+let camStream=null;
+async function openCamera(){
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){pick('cam');return}
+  try{camStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'},audio:false})}
+  catch(e){setHint(e.name==='NotAllowedError'?'Camera permission was blocked. Allow the camera for this site in your browser settings (the icon at the left of the address bar), then try again.':'No camera was found on this device.');return}
+  $('camVideo').srcObject=camStream;$('camModal').style.display='flex'}
+function closeCamera(){if(camStream)camStream.getTracks().forEach(t=>t.stop());camStream=null;$('camModal').style.display='none'}
+function snap(){const v=$('camVideo'),c=$('camCanvas');c.width=v.videoWidth;c.height=v.videoHeight;c.getContext('2d').drawImage(v,0,0);
+  c.toBlob(async b=>{closeCamera();await upload(new File([b],'camera-photo.jpg',{type:'image/jpeg'}))},'image/jpeg',0.9)}
+function setHint(t){$('hint').textContent=t||''}
+
+// ---------- ask
+async function send(){
+  const text=q.value.trim();if(!text&&!pending.length)return;
+  const ids=pending.filter(p=>p.id).map(p=>p.id), names=pending.map(p=>p.name);
+  if(log.querySelector('.empty'))log.innerHTML='';
+  log.insertAdjacentHTML('beforeend',`<div class="me">${esc(text||'(attachment)')}${names.length?`<div class="att">📎 ${esc(names.join(', '))}</div>`:''}</div>`);
+  q.value='';q.style.height='auto';pending=[];renderPending();
+  const t=document.createElement('div');t.className='typing';t.textContent='LaneSure AI is checking the documents…';log.appendChild(t);log.scrollTop=log.scrollHeight;
+  try{
+    const r=await fetch('/ask',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({question:text||'Please assess the damage in the photo I uploaded. Is it covered?',user:who(),conversation_id:conv,attachments:ids})});
+    const d=await r.json();t.remove();render(d);
+  }catch(e){t.textContent='The assistant is unavailable right now. Please try again.'}}
+function render(d){
+  const v=(typeof d.value==='number')?'₹'+d.value.toLocaleString('en-IN'):'';
+  const tr=d.trace||{}, id='a'+Math.random().toString(36).slice(2,8);
+  const steps=d.breakdown&&d.breakdown.lines?'<br><b>Calculation</b><br>'+d.breakdown.lines.map(esc).join('<br>'):'';
+  const el=document.createElement('div');el.className='bot'+(d.refused?' refused':'');el.id=id;
+  el.innerHTML=`${d.refused?'🔒 ':''}${v?`<div class="val">${v}</div>`:''}<div class="ans">${esc(d.answer)}</div>
+   ${(d.sources||[]).length?`<div class="cites"><b>Sources</b><ol>${d.sources.map(s=>`<li>${esc(s)}</li>`).join('')}</ol></div>`:''}
+   <div class="acts"><button class="chip" data-listen>🔊 Listen</button><button class="chip" data-copy>Copy</button>
+   <details><summary>How this answer was derived</summary><pre>${esc(JSON.stringify({agents:tr.agents,policy_version:tr.policy_version,language:tr.language,documents:tr.documents,database:tr.database,verification:tr.verification,guardrails:tr.guardrails,latency_ms:tr.latency_ms},null,1))}</pre>${steps?`<div>${steps}</div>`:''}</details></div>`;
+  el.querySelector('[data-listen]').onclick=e=>listen(e.target,d.answer,d.language);
+  el.querySelector('[data-copy]').onclick=()=>navigator.clipboard.writeText(d.answer+'\n\nSources:\n'+(d.sources||[]).join('\n'));
+  log.appendChild(el);log.scrollTop=log.scrollHeight}
+
+// ---------- narrate
+let audio=null;
+const BCP={'hinglish':'hi-IN','en-IN':'en-IN'};
+async function listen(btn,text,lang){
+  if(audio){audio.pause();audio=null}speechSynthesis.cancel();
+  if(btn.classList.contains('on')){btn.classList.remove('on');btn.textContent='🔊 Listen';return}
+  btn.classList.add('on');btn.textContent='⏹ Stop';
+  const done=()=>{btn.classList.remove('on');btn.textContent='🔊 Listen'};
+  try{const r=await fetch('/voice/speak',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text,language:lang})});
+    const d=await r.json();
+    if(d.audio_base64){audio=new Audio('data:audio/wav;base64,'+d.audio_base64);audio.onended=done;audio.play();return}}catch(e){}
+  const u=new SpeechSynthesisUtterance(text);u.lang=BCP[lang]||lang||'en-IN';u.onend=done;speechSynthesis.speak(u)}
+
+// ---------- voice in: record and let Sarvam detect the language; browser recognition as a fallback
+const mic=$('mic');let rec=null,chunks=[];
+mic.onclick=async()=>{
+  if(rec&&rec.state==='recording'){rec.stop();return}
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){browserDictation();return}
+  let stream;try{stream=await navigator.mediaDevices.getUserMedia({audio:true})}
+  catch(e){setHint(e.name==='NotAllowedError'?'Microphone permission was blocked. Allow the microphone for this site in your browser settings (the icon at the left of the address bar), then try again.':'No microphone was found on this device.');return}
+  rec=new MediaRecorder(stream);chunks=[];rec.ondataavailable=e=>chunks.push(e.data);
+  rec.onstop=async()=>{mic.classList.remove('rec');stream.getTracks().forEach(t=>t.stop());setHint('Transcribing…');
+    const fd=new FormData();fd.append('file',new Blob(chunks,{type:rec.mimeType||'audio/webm'}),'question.webm');
+    const r=await fetch('/voice/transcribe',{method:'POST',body:fd});
+    if(r.ok){const d=await r.json();q.value=d.text||'';setHint('');q.focus()}
+    else{setHint('');browserDictation()}};
+  rec.start();mic.classList.add('rec');setHint('Listening… click 🎤 again to stop.')};
+function browserDictation(){const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR)return;
+  const s=new SR();s.lang=navigator.language||'en-IN';s.onresult=e=>{q.value=e.results[0][0].transcript};s.start()}
+</script></body></html>

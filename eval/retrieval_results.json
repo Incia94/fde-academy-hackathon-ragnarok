@@ -1,0 +1,55 @@
+[
+ {
+  "config": "1. BM25 on clause chunks, no metadata filter",
+  "recall_at_5": 0.914,
+  "recall_at_1": 0.429,
+  "hits": 32,
+  "n": 35,
+  "by_source_kind": {
+   "text pdf/md": "23/26",
+   "word": "2/2",
+   "scan/image": "6/6",
+   "spreadsheet": "1/1"
+  },
+  "median_ms": 0.3,
+  "misses": [
+   "Does Nil Depreciation remove depreciation on tyres?",
+   "I have lost my RC book. What can I give LaneSure instead?",
+   "Which wording applies to a policy that started before October 2026?"
+  ]
+ },
+ {
+  "config": "2. + status/permission filter before ranking",
+  "recall_at_5": 0.914,
+  "recall_at_1": 0.429,
+  "hits": 32,
+  "n": 35,
+  "by_source_kind": {
+   "text pdf/md": "23/26",
+   "word": "2/2",
+   "scan/image": "6/6",
+   "spreadsheet": "1/1"
+  },
+  "median_ms": 0.4,
+  "misses": [
+   "Does Nil Depreciation remove depreciation on tyres?",
+   "I have lost my RC book. What can I give LaneSure instead?",
+   "Which wording applies to a policy that started before October 2026?"
+  ]
+ },
+ {
+  "config": "3. + query expansion, authority prior, de-duplication, RRF",
+  "recall_at_5": 1.0,
+  "recall_at_1": 0.429,
+  "hits": 35,
+  "n": 35,
+  "by_source_kind": {
+   "text pdf/md": "26/26",
+   "word": "2/2",
+   "scan/image": "6/6",
+   "spreadsheet": "1/1"
+  },
+  "median_ms": 0.6,
+  "misses": []
+ }
+]

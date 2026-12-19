@@ -8,6 +8,36 @@ A hackathon prototype of a claims-desk assistant for LaneSure customers, claims 
 
 Start locally using the instructions below, or explore the [API docs](#api-and-configuration). For the project brief, implementation decisions, evaluation and team information, see [PRD.md](PRD.md), [DECISIONS.md](DECISIONS.md), [EVALUATION.md](EVALUATION.md) and [TEAM.md](TEAM.md).
 
+## Try it
+
+| | Link |
+|---|---|
+| **Web app** | https://fde-academy-hackathon-ragnarok-two.vercel.app |
+| **Question endpoint (the only public API)** | `POST https://fde-academy-hackathon-ragnarok-two.vercel.app/ask` |
+| **Mobile app (Emergent, Expo)** | [Open the LaneSure mobile preview](https://app.emergent.sh/share-preview?app=exp%3A%2F%2Fragnarok-app--7h4mchns.preview.emergentagent.com%3Fexpo_go_prompt_device_auth%3D1%26expo_go_device_auth_verification_uri_override%3Dapp.emergent.sh&job_id=b82df0c1-506c-40b9-9228-39446b516a08) |
+
+### Use the web app
+1. Open **https://fde-academy-hackathon-ragnarok-two.vercel.app** on a laptop or phone. The first load after a deploy can take 20 to 40 seconds while the documents load.
+2. Sign in. Enter a mobile number or staff ID and tap **Get OTP**, or tap a demo account: **Customer** (Amit, Coimbatore), **Customer, Pune** (Venkat), **Claims Executive** or **Claims Manager**. The OTP is **`000000`** (demo mode; no SMS is sent).
+3. Ask anything, typed or spoken (🎤), in English, Hinglish or any Indian language. For example: *"Check my claim status"*, *"What does my policy cover?"*, *"Garages in Pune"*, *"I just had an accident"*.
+4. 📎 uploads a photo, a document or a sound recording; 📷 takes a photo; 🚨 starts accident assistance; 🔔 shows notifications. Staff see the sources under every answer.
+
+### Call the API
+```bash
+curl -X POST https://fde-academy-hackathon-ragnarok-two.vercel.app/ask \
+  -H "Content-Type: application/json" \
+  -d '{"question":"What is the status of my claim CL-26-0001184?","user":{"id":"CU-11738","role":"customer"}}'
+```
+It returns `{"answer", "value", "sources", "refused"}`. Opening `/ask` in a browser shows the same instructions, and `/docs` documents the endpoint.
+
+### Use the mobile app (Emergent)
+1. Install **Expo Go** on your phone: [App Store](https://apps.apple.com/app/expo-go/id982107779) or [Google Play](https://play.google.com/store/apps/details?id=host.exp.exponent).
+2. On the phone, open the [Emergent preview link](https://app.emergent.sh/share-preview?app=exp%3A%2F%2Fragnarok-app--7h4mchns.preview.emergentagent.com%3Fexpo_go_prompt_device_auth%3D1%26expo_go_device_auth_verification_uri_override%3Dapp.emergent.sh&job_id=b82df0c1-506c-40b9-9228-39446b516a08). On a laptop, open the link and scan the QR code it shows with the phone's camera (iPhone) or with Expo Go (Android).
+3. Choose **Open in Expo Go**. If Emergent asks you to authorise the device, approve it on app.emergent.sh, then return to Expo Go.
+4. The LaneSure app loads in Expo Go. Sign in the same way as on the web (demo accounts, OTP `000000`).
+
+The preview link is served by Emergent and works while that preview is running. The web app and `/ask` above are the always-on version.
+
 ## What it does
 
 - **Computes payable amounts exactly.** *"Calculate what we owe on claim CL-26-0004501"* returns ₹31,210. The engine finds that Nil Depreciation doesn't apply because this is the third claim of the policy year (clause N3), and it lists each part's depreciation. It matches the database's approved amount on **all 815** approved and settled claims.
@@ -96,6 +126,50 @@ Discount demands, cancellation, profanity and frustration get a warm reply and a
 
 - **Online 24×7.** A glowing green dot and "Online · Ready to help you 24×7". Each message shows its time; your messages show ✓ while sending and blue ✓✓ once the assistant has received them; a typing indicator shows while the answer is prepared.
 - **"I want to buy car insurance"** starts a short guided conversation with quick-reply buttons: new or existing car, make and model, city, registration, first-registration year, claims last year and claim-free years. It ends with the cover in plain words, the add-ons this car qualifies for (Nil Depreciation only up to 5 years old; Engine Protect in flood-hit cities; the consumables cap), the No Claim Bonus from the rate table, the documents to keep ready, and a lead for an advisor. It does not quote a premium: the SOP says the claims desk doesn't quote premiums, and the data room has no rating tables. "Cancel" leaves the flow at any point, and a question about a claim is answered straight away.
+
+## Architecture
+
+```mermaid
+flowchart TB
+  subgraph Clients
+    W[Web app<br/>app/static/index.html<br/>chat · voice · camera · uploads · notifications]
+    M[Mobile app<br/>Emergent / Expo]
+    S[Scorer and integrations]
+  end
+  W & M & S -->|POST /ask| API
+  subgraph API["FastAPI (app/main.py) · Vercel serverless or Cloud Run"]
+    LANG[Language in: detect script / Hinglish<br/>Sarvam translate, speech-to-text] --> ORCH
+    ORCH[Orchestrator<br/>app/agents/orchestrator.py] --> GIN[Input guardrails<br/>validation · prompt injection · authorisation · customer scope]
+    GIN --> AG
+    subgraph AG[Agents]
+      CL[Claims: status · payable · approver · survey · garages]
+      PO[Policy: wording version · depreciation · NCB · towing · cover · FAQ]
+      CA[Calculation: Decimal payable engine<br/>815/815 match]
+      CU[Customer: accident assistance · care · sales · small talk · flood]
+      MM[Multimodal: photos · documents · sound recordings]
+    end
+    AG --> RAG[Hybrid retrieval<br/>BM25 + optional dense, RRF, authority prior]
+    AG --> RULES[(Rule base<br/>extracted from documents)]
+    AG --> DB[(Claims SQLite<br/>read-only)]
+    AG --> LLM[LLM gateway<br/>free models, long tail only]
+    AG --> GOUT[Output guardrails<br/>grounding · citations · PII masking · tone · no promises]
+    GOUT --> OUT[Language out: Sarvam translate and text-to-speech]
+  end
+  subgraph ING[Ingestion, at start-up]
+    DOCS[107 files: PDFs, Word, Excel, scans, audio] --> REG[Registry: in force / draft / archive / other insurer / unreadable / restricted]
+    REG --> CH[Clause-aware chunks] --> RAG
+    REG --> RX[Rule extraction] --> RULES
+  end
+  subgraph GU[Guardian, background]
+    EV["Events: weather and flood alerts from the CLI or feeds · engine · telematics"] --> PIPE[Event pipeline: validate · deduplicate · assess · match · policy context · guardrails]
+    PIPE --> NOTE[(Notifications store)] --> W
+    PIPE --> CALL[Automated check-in call after a flood]
+  end
+```
+
+- **Decide in code, phrase with language models.** Amounts, wording versions, endorsements, circular chains and permissions are computed deterministically. The 53 scenario questions use 0 LLM calls.
+- **Evidence filtered before ranking.** The registry keeps drafts, archived pages, other insurers' papers, secret-bearing files and planted instructions out of every answer.
+- **One public endpoint.** `POST /ask`. The web app's own helper routes (sign-in, uploads, voice, notifications) are not part of the public API.
 
 ## How it works
 

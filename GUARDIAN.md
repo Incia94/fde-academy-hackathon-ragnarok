@@ -144,3 +144,39 @@ The engine notification now reads like this: **LaneSure EngineGuard** · *Inspec
    - Turn on 📍 and trigger it again: "Heavy rainfall is forecast near your registered vehicle location…". The Why panel says the car has no Engine Protect.
    - Tap **Trigger confirmed regional disaster exposure**, then **My vehicle was affected**. The flood guidance comes in plain language, with "don't start the engine" and the 48-hour report time.
 5. **2:45 to 3:00: the safeguards.** Point at the SIMULATED/LIVE badges, no guarantees, no probabilities, deduplication (trigger the same event twice), the kill switch, and **Reset demo**.
+
+## Generating alerts from the command line, and automated check-in calls
+
+`app/guardian/cli.py` sends an alert through the same event pipeline as everything else (validation, deduplication, consent and location matching, policy context, guardrails, delivery). The notification appears in the customer's 🔔 Notifications within 5 seconds.
+
+```bash
+# bad-weather warning for one customer (grant location consent first, for a demo)
+python app/guardian/cli.py alert --customer CU-10027 --hazard thunderstorm --consent
+# flood warning for everyone in Pune who allowed location alerts
+python app/guardian/cli.py alert --city Pune --hazard flood --phase preventive
+# flooding has happened: post-event alert plus an automated check-in call
+python app/guardian/cli.py alert --city Pune --hazard flood --phase post_event
+python app/guardian/cli.py notifications --customer CU-10027
+python app/guardian/cli.py calls                # what was (or would be) said, to whom, when
+python app/guardian/cli.py calls-due            # place queued calls whose time has come (run every 15 min)
+python app/guardian/cli.py reset --customer CU-10027
+```
+
+Hazards: `heavy_rainfall`, `flood`, `hailstorm`, `cyclone`, `landslide`, `thunderstorm`. Alerts are marked simulated unless you pass `--live` (an operator relaying a real official warning).
+
+**Automated call after a flood** (`app/guardian/calls.py`). A post-event flood, heavy-rain or cyclone notification queues one call to the policyholder's registered number. The call:
+- greets them by name, says where flooding was reported and that LaneSure hopes they're safe;
+- tells them not to start the engine, and how to report damage (app or helpline, 8 AM to 10 PM);
+- offers "press 1" for an executive to call back.
+
+The rules:
+- At most one call per customer per event, and at most one every 12 hours.
+- No calls between 9 PM and 8 AM: they wait for the morning.
+- Only customers who allowed location alerts are ever called.
+- The call never asks for personal details or discusses amounts.
+
+With `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN` and `TWILIO_FROM` set, the call is placed through Twilio, a paid service and optional. Without them, the call is recorded as "queued (no telephony provider configured)" with its full script, and nothing is dialled.
+
+## One public endpoint
+
+The only API in `/docs` and `/openapi.json` is `POST /ask`. The web app's own helper routes (sign-in, uploads, voice, notifications) still work, but they are not part of the public API.

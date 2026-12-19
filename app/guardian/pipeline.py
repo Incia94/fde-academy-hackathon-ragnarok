@@ -467,7 +467,14 @@ def deliver(n, ev):
     pushed = False
     if store.consents(n["customer_id"])["notifications"]:
         pushed = _push(n)
-    return {"stored": True, "channel": "in_app" + ("+push" if pushed else ""), "notification_id": n["id"]}
+    call = None
+    try:
+        from guardian import calls
+        call = calls.schedule(n, ev, _customer(n["customer_id"]))
+    except Exception:
+        call = None
+    return {"stored": True, "channel": "in_app" + ("+push" if pushed else "") + ("+call" if call else ""),
+            "notification_id": n["id"], "call": (call or {}).get("status")}
 
 
 def _push(n):

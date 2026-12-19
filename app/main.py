@@ -41,7 +41,7 @@ from fastapi.staticfiles import StaticFiles  # noqa: E402
 from guardian import api as guardian_api  # noqa: E402
 
 guardian_api.STATE["get"] = lambda: state()
-app.include_router(guardian_api.router)
+app.include_router(guardian_api.router, include_in_schema=False)  # app-only routes; the public API is POST /ask
 app.mount("/static", StaticFiles(directory=os.path.join(config.APP_DIR, "static")), name="static")
 
 
@@ -552,3 +552,11 @@ def home():
     if os.path.exists(p):
         return FileResponse(p)
     return HTMLResponse("<p>LaneSure assistant. See <a href='/docs'>/docs</a>.</p>")
+
+
+# ---- One public API: POST /ask. The other routes serve this web app (sign-in, uploads, voice, notifications) and are
+# kept out of the API documentation, so /docs and /openapi.json describe exactly one endpoint.
+for _r in app.routes:
+    if getattr(_r, "path", None) not in ("/ask",) and hasattr(_r, "include_in_schema"):
+        _r.include_in_schema = False
+app.openapi_schema = None

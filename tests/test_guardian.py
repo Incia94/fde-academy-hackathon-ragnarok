@@ -248,3 +248,23 @@ def test_engine_actions_find_garage_and_engine_protect(client, H):
     assert "network garages in Pune" in g["reply"]["answer"]
     e = client.post(f"/notifications/{n['id']}/respond", headers=H, json={"action": "Check engine protection cover"}).json()
     assert "doesn't include Engine Protect" in e["reply"]["answer"] and "wear and tear" in e["reply"]["answer"]
+
+
+def test_flood_post_event_queues_one_checkin_call(client, H):
+    from guardian import api, calls, pipeline, store, weather
+    import os
+    if os.path.exists(calls.PATH):
+        os.remove(calls.PATH)
+    store.set_consent(PUNE, "location", True)
+    kb, index = api.STATE["get"]()
+    r = pipeline.process({"source": "disaster", "area": "Pune", "simulated": True, "dedupe_key": "call-test",
+                          "payload": weather.mock_alert("Pune", "flood", "post_event")}, kb, index)
+    mine = [c for c in calls.all_calls(PUNE)]
+    assert len(mine) == 1 and "do not start the engine" in mine[0]["script"] and mine[0]["status"].startswith("queued")
+    pipeline.process({"source": "disaster", "area": "Pune", "simulated": True, "dedupe_key": "call-test-2",
+                      "payload": weather.mock_alert("Pune", "flood", "post_event")}, kb, index)
+    assert len(calls.all_calls(PUNE)) == 1  # at most one call per customer per 12 hours
+
+
+def test_only_ask_is_in_the_public_api(client):
+    assert list(client.get("/openapi.json").json()["paths"]) == ["/ask"]

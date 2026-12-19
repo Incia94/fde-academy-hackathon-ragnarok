@@ -51,4 +51,4 @@
 | F7 Chain of circulars | 3 | 3 of 3 | Yes | right answer, with a source |
 | F8 Ambiguous request | 2 | 2 of 2 | Yes | right answer, with a source |
 
-Median answer time: under 1 ms (maximum 92 ms). Command: `python tools/runner.py --url http://127.0.0.1:8000/ask --questions scenarios/questions.jsonl --out answers.jsonl && python tools/score.py --scorecard SCORECARD.md`. Made with `tools/score.py`.
+Median answer time: 2 ms. Made with `tools/score.py`.

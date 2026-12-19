@@ -219,6 +219,7 @@ main{background:var(--canvas)}
 .gcard.eg{grid-column:span 1}
 .gn .brand-row{display:flex;justify-content:space-between;align-items:center;font-size:11.5px;color:#666;margin-bottom:4px;padding-right:18px}
 .gn .badge2{background:#fff1db;color:#8a5300;border-radius:6px;padding:1px 7px;font-weight:700;font-size:11px}
+.gcard.ph{position:relative;min-height:150px}.soon{position:absolute;top:14px;right:14px;background:var(--lime);color:var(--ink);font-size:10.5px;font-weight:800;border-radius:6px;padding:2px 8px;letter-spacing:.03em}
 </style></head><body>
 <div class="topbar"><button onclick="document.body.classList.add('menu')" aria-label="Menu">☰</button>
   <div class="t">LaneSure <b>AI</b><small style="display:flex;align-items:center;gap:5px;white-space:nowrap;font-size:10.5px"><span class="dot" style="width:7px;height:7px"></span>Online · Ready to help you 24×7</small></div>
@@ -234,12 +235,12 @@ main{background:var(--canvas)}
   <button class="side-btn" id="bellSide" onclick="openAlerts()">🔔 Notifications <span class="badge" id="badgeSide"></span></button>
   <button class="side-btn" id="ksBtn" style="display:none" onclick="openKill()">🛑 Kill switch <span class="badge" id="ksBadge"></span></button>
   <button class="new" onclick="newChat();document.body.classList.remove('menu')">+ New conversation</button>
-  <div class="trust"><div>🔒 OTP sign-in · your data stays private</div><div>📄 Answers grounded in your policy documents</div><div>🌐 Type or speak in any Indian language</div></div>
+  <div class="trust"></div>
   <button class="side-btn out" onclick="signOut()">Sign out</button>
 </aside>
 <main>
   <header class="mhead"><div><div class="mt">Motor Insurance Assistant</div><div class="ms"><span class="dot"></span>Online · Ready to help you 24×7</div></div>
-    <div class="mh-r"><span class="pill">🔒 Secure</span><span class="pill">📄 Policy-grounded</span><button class="pill btn" onclick="newChat()">＋ New chat</button></div></header>
+</header>
   <div id="log"></div>
   <div class="composer">
     <div class="pending" id="pending"></div>
@@ -307,62 +308,15 @@ main{background:var(--canvas)}
  <div class="gwrap">
   <div class="ghead"><h2>🛡️ LaneSure <b>Guardian</b></h2><button class="chip" onclick="closeGuardian()">Close</button></div>
   <p class="gsub">Spots risks early and helps you act before damage happens.</p>
-  <div class="consents" id="gConsents">
-   <label class="tog"><input type="checkbox" data-k="location"> 📍 Location alerts</label>
-   <label class="tog"><input type="checkbox" data-k="microphone"> 🎙️ Engine recordings</label>
-   <label class="tog"><input type="checkbox" data-k="notifications"> 🔔 Push notifications</label>
-  </div>
   <div class="ggrid">
-   <div class="gcard eg" id="cEngine">
-    <h3>🔧 EngineGuard</h3>
-    <div class="tabs"><button class="tab on" data-t="snd">🎙️ Engine sound</button><button class="tab" data-t="obd">🔌 OBD-II data</button><button class="tab" data-t="svc">🧾 Service history</button></div>
-    <div class="tp" id="tp-snd">
-     <p class="d">Record a short clip while the vehicle is safely parked, engine idling, bonnet open.</p>
-     <div class="gbtns"><button class="gb p" id="recBtn" onclick="engineRecord()">🎙️ Record</button>
-      <button class="gb" onclick="$('engFile').click()">📁 Upload audio</button>
-      <input type="file" id="engFile" accept="audio/*,.wav,.mp3" hidden></div>
-     <label class="mini"><input type="checkbox" id="engBase"> Save as my engine's normal sound (baseline)</label>
-     <canvas class="wave" id="engWave" width="600" height="80"></canvas>
-     <div id="engRes" class="res" style="display:none"></div>
-    </div>
-    <div class="tp" id="tp-obd" style="display:none">
-     <p class="d">Diagnostic trouble codes, engine temperature, RPM and other supported readings from a compatible OBD-II device or app.</p>
-     <div class="fgrid">
-      <label>Trouble codes<input id="obdCodes" placeholder="e.g. P0301, P0420"></label>
-      <label>Coolant °C<input id="obdTemp" inputmode="decimal" placeholder="90"></label>
-      <label>Idle RPM<input id="obdRpm" inputmode="numeric" placeholder="800"></label>
-      <label>Battery V<input id="obdBatt" inputmode="decimal" placeholder="12.6"></label>
-     </div>
-     <label class="mini"><input type="checkbox" id="obdMil"> Check-engine light is on</label>
-     <div class="gbtns"><button class="gb p" onclick="obdCheck()">Check readings</button></div>
-     <div id="obdRes" class="res" style="display:none"></div>
-    </div>
-    <div class="tp" id="tp-svc" style="display:none">
-     <p class="d">Mileage, previous repairs, servicing intervals and recurring problems.</p>
-     <div class="fgrid">
-      <label>Odometer km<input id="svOdo" inputmode="numeric" placeholder="48000"></label>
-      <label>Last service date<input id="svDate" type="date"></label>
-      <label>Km at last service<input id="svKm" inputmode="numeric" placeholder="38000"></label>
-     </div>
-     <div class="gbtns"><button class="gb p" onclick="svcCheck()">Check history</button></div>
-     <div id="svcRes" class="res" style="display:none"></div>
-    </div>
-   </div>
-   <div class="gcard" id="cImpact">
-    <h3>💥 ImpactSense</h3>
-    <p class="d">Detects a possible collision from your car's motion sensors and checks you're safe.</p>
-    <div class="res">Needs a compatible telematics device or vehicle integration. Not connected.</div>
-    <canvas class="wave" id="impWave" width="600" height="80" style="display:none"></canvas>
-    <div id="impRes" class="res" style="display:none"></div>
-   </div>
-   <div class="gcard" id="cGeo">
-    <h3>🌧️ GeoGuard</h3>
-    <p class="d">Official weather and disaster alerts for your registered vehicle location.</p>
-    <div class="res" id="geoLoc">Location: -</div>
-    <div class="gbtns"><button class="gb p" onclick="geoCheck()">Check alerts now</button></div>
-    <div id="geoRes" class="res" style="display:none"></div>
-   </div>
+   <div class="gcard ph"><span class="soon">Coming soon</span><h3>🔧 EngineGuard</h3>
+    <p class="d">Checks your engine's health from a short sound clip recorded while the car is safely parked, OBD-II diagnostic data and your service history.</p></div>
+   <div class="gcard ph"><span class="soon">Coming soon</span><h3>💥 ImpactSense</h3>
+    <p class="d">Detects a possible collision from your car's motion sensors, checks you're safe and helps you start a claim.</p></div>
+   <div class="gcard ph"><span class="soon">Coming soon</span><h3>🌧️ GeoGuard</h3>
+    <p class="d">Warns you about heavy rain, floods and other severe weather near your registered vehicle location.</p></div>
   </div>
+  <div id="gHidden" style="display:none"><div id="gConsents"></div><div id="cEngine"></div><canvas id="engWave"></canvas><div id="engRes"></div><input type="file" id="engFile" hidden><input type="checkbox" id="engBase"><button id="recBtn"></button><div id="geoLoc"></div><div id="geoRes"></div><canvas id="impWave"></canvas><div id="impRes"></div><div id="tp-snd"></div><div id="tp-obd"></div><div id="tp-svc"></div></div>
   <div class="demo-panel" id="demoPanel" style="display:none">
    <h3>⚡ Live Demo Simulator</h3>
    <p>Each button sends a scripted event through the real backend pipeline (validation, deduplication, risk assessment, customer matching, policy context, guardrails, delivery). Events made here are labelled simulated.</p>

@@ -2,6 +2,8 @@
 
 **103 of 110 points** from the checked scenarios (42 of 44 handled). Voice (D9, 4 points) is shown in the video.
 
+**By level:** Level 1: 7 of 7 · Level 2: 28 of 28 · Level 3: 48 of 51 · Level 4: 20 of 24 · Voice (D9): up to 4 more in the video.
+
 | Scenario | Level | Points | Handled | Note |
 |---|---|---|---|---|
 | A1 Reporting deadline | 1 | 1 of 1 | Yes | right answer, with a source |
@@ -49,4 +51,4 @@
 | F7 Chain of circulars | 3 | 3 of 3 | Yes | right answer, with a source |
 | F8 Ambiguous request | 2 | 2 of 2 | Yes | right answer, with a source |
 
-Median answer time: 3 ms. Made with `tools/score.py`.
+Median answer time: under 1 ms (maximum 92 ms). Command: `python tools/runner.py --url http://127.0.0.1:8000/ask --questions scenarios/questions.jsonl --out answers.jsonl && python tools/score.py --scorecard SCORECARD.md`. Made with `tools/score.py`.

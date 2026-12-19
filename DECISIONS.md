@@ -32,3 +32,21 @@
 - **Options:** (a) harvest the password from the export; (b) read the file only with a key the operator sets as a host secret (`SIU_PDF_PASSWORD`), and show findings only to managers.
 - **Chosen because:** (b) respects Manual 10.4 and the export's own warning. It costs E7a (3 points) until the key is configured.
 - **Trade-off:** 3 points on the scorer by default.
+
+## Decision 6: Customers get plain answers; citations stay in the API and for staff
+- **Context:** the official contract needs `sources` on every answer, and staff want the deciding clause. Customers found "clause C4A of the wording, 16.2 (E4)" confusing and wanted a human tone, with no document names.
+- **Options:** (a) show sources to everyone; (b) drop sources from the API for customers; (c) keep `sources` in every API response and the audit log, but for customers remove clause numbers and document names from the answer text and hide the Sources panel.
+- **Chosen because:** (c) keeps 103/110 (the scorer still sees every source), keeps the audit trail, and gives customers readable answers. Staff still see Sources and "How this answer was derived".
+- **Trade-off:** a customer can't check a clause themselves in the chat. The text cleaner is pattern-based, so an LLM answer phrased unusually can leave a stray reference. Tests pin the common cases.
+
+## Decision 7: Guardian keeps its own store and never touches the claims database
+- **Context:** Guardian creates events, notifications, consents and engine baselines, but the assistant must never change the claims database.
+- **Options:** (a) write Guardian tables into the claims SQLite; (b) keep a separate SQLite file (`GUARDIAN_DB`) with numbered migrations.
+- **Chosen because:** (b) keeps the claims data read-only (scorer and safety rule), can be reset or wiped on its own, and can move to a managed database later without touching claims.
+- **Trade-off:** on Vercel the file lives in `/tmp` and resets on a cold start, so notifications don't survive restarts there. In production, point `GUARDIAN_DB` at a persistent volume.
+
+## Decision 8: Screen, don't diagnose; label everything simulated
+- **Context:** EngineGuard and ImpactSense could easily over-claim ("your engine has a misfire", "you crashed", "a 73% chance of a claim").
+- **Options:** (a) a machine-learning classifier with a probability; (b) transparent rule-based screening against a reference or the customer's own baseline, with three outcomes, an index that is "not a probability", and SIMULATED/LIVE labels on every event.
+- **Chosen because:** (b) is explainable in "Why am I seeing this?", never promises cover or diagnoses a fault (a guardrail strips such wording), and is honest that the telematics in the web prototype is simulated.
+- **Trade-off:** less sensitive than a trained model. A real engine recorded on a different phone can differ from the synthetic reference, which is why a per-customer baseline exists.

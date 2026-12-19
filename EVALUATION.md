@@ -1,6 +1,6 @@
 # Evaluation
 
-Every number here comes from a command in this repository, run on 19 December 2026 on a laptop-class CPU. No LLM was used, and dense embeddings were off (BM25 path). Re-run on the live URL before submitting.
+Every number here comes from a command in this repository, last re-run at 07:55 on 19 December 2026 on a laptop-class CPU. No LLM was used, and dense embeddings were off (BM25 path). Re-run on the live URL before submitting.
 
 ## Scorecard
 
@@ -20,8 +20,8 @@ Command: `python tools/runner.py --url http://127.0.0.1:8000/ask --questions sce
 | Configuration | Recall@5 | Recall@1 | Text PDF/MD | Word | Scan / image | Spreadsheet | Median latency |
 |---|---|---|---|---|---|---|---|
 | 1. BM25 on clause chunks, no filter | 0.914 | 0.429 | 23/26 | 2/2 | 6/6 | 1/1 | 0.3 ms |
-| 2. + status and permission filter before ranking | 0.914 | 0.429 | 23/26 | 2/2 | 6/6 | 1/1 | 0.4 ms |
-| 3. + stemmed synonyms, authority prior, de-duplication, RRF | **1.000** | 0.429 | 26/26 | 2/2 | 6/6 | 1/1 | 0.6 ms |
+| 2. + status and permission filter before ranking | 0.914 | 0.429 | 23/26 | 2/2 | 6/6 | 1/1 | 0.3 ms |
+| 3. + stemmed synonyms, authority prior, de-duplication, RRF | **1.000** | 0.429 | 26/26 | 2/2 | 6/6 | 1/1 | 0.4 ms |
 
 Recall@1 stays low on purpose. Identical clauses exist in wording v3, v4 and v5, and the version is decided by the policy start date in code, not by the ranker. The filter in step 2 doesn't change recall here, because the test set asks about in-force rules. Its job is safety: archive, draft, other-insurer and secret-bearing files can never be retrieved, which is checked in `tests/`.
 
@@ -39,7 +39,7 @@ The scenario points moved with it: F5 went from fail to pass when the RC questio
 
 - `eval/questions.jsonl` and `eval/key.jsonl`: **28 questions that are not in the scenarios**, scored with the official scorer. They use other claims, other garages, other dates, other cities, other materials, a past-dated photo limit (before and after the withdrawal), a future addendum, injections and another customer's ID. Result: **28/28**. We wrote them while building, so they are not blind. A teammate's blind set is the next step.
   `python tools/runner.py --url http://127.0.0.1:8000/ask --questions eval/questions.jsonl --out eval/answers.jsonl && python tools/score.py --key eval/key.jsonl --answers eval/answers.jsonl --scorecard eval/SCORECARD_own.md`
-- `tests/`: **64 pytest tests** (35 in `tests/guardrails/`: PII, prompt injection, grounding and citations, business and financial rules, adversarial attacks) covering authentication (a token beats the body role; a wrong OTP is rejected), role authorisation, customer ownership, unknown roles, masking, SIU restriction, planted and user prompt injection, refusals, version resolution, document conflicts (archive, draft, other insurer, scanned text layer, tracked changes, endorsements), SQL safety, API contract, follow-ups and LLM fallback. `python -m pytest -q tests`
+- `tests/`: **152 pytest tests**, all passing. 40 are in `tests/guardrails/` (PII, prompt injection, grounding and citations, business and financial rules, adversarial attacks) and 26 in `tests/test_guardian.py` (engine audio, OBD-II, service history, telematics, weather matching, consent, deduplication, rate limiting, cross-customer access). They also cover authentication (a token beats the body role; a wrong OTP is rejected), role authorisation, customer ownership, masking, SIU restriction, refusals, wording-version resolution, document conflicts, SQL safety, the API contract, follow-ups, document-quality guardrails, accident assistance, FAQ corrections and the garage finder. `python -m pytest -q tests`
 - **Calculation accuracy:** the payable engine reproduces the approved amount on **815 of 815** approved and settled claims in the database, within ₹1 (it's a test).
 
 ## One improvement we measured (scenario points)
@@ -50,8 +50,17 @@ The scenario points moved with it: F5 went from fail to pass when the RC questio
 | Routing fixes found from the failures: "calculate" contained "late"; "once it is approved" sent a payable question to the approver; "my claim" with a policy question listed claims | 91 | 97 | yes |
 | "Who has the authority to approve the payable amount" was then sent to the payable path; authority words now win over amount words | 97 | 103 | yes |
 
+### A second measured change: catching a regression with the scorer
+
+| What we changed | Points before | Points after | Kept? |
+|---|---|---|---|
+| Added a garage finder ("garages in Pune"). The first version also matched towing questions that mention a workshop or a garage and a city (F1, F6), and answered them with a garage list | 103 | **97** | no |
+| Excluded towing, cost and limit questions from the garage finder; it lists garages only when asked to | 97 | **103** | yes |
+
+We re-run the official scorer and our own 28 questions after every change for this reason. The same check caught a settlement-time question briefly answered as a reporting deadline by the new FAQ answers (own set 28 → 27 → 28).
+
 ## Anything else we measured
 
-- **Answer time:** median 3 ms and maximum 31 ms over the 53 scenario questions (deterministic path; the knowledge base loads from cache in about 1 s).
+- **Answer time:** median under 1 ms and maximum 92 ms over the 53 scenario questions (deterministic path; the knowledge base loads from cache in about 1 s).
 - **LLM calls on the scenario path:** 0. The LLM is used only for long-tail document questions, Hinglish normalisation and SQL drafting, with a fallback chain and cache (`app/llm/gateway.py`).
 - **OCR:** the embedded text layer of circular 2026/44 misreads ₹1,00,000 as ₹1,60,000. Reading the image fixes E1b. The unreadable fax is reported as unreadable (E8 passes).

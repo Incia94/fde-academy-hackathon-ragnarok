@@ -1,4 +1,4 @@
-# Who built what
+# Team PowerPuff Girls: who built what
 
 | Person | GitHub handle | What they built | Key commits |
 |---|---|---|---|

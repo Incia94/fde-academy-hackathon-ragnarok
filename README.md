@@ -2,6 +2,9 @@
 
 **Built at the FDE Academy RAGnarök Hackathon** · FDE Academy Founding Summit, Goa · 18–19 December 2026 · Hiring partner: Algoleap
 
+URL ---
+https://ragnarok-hackathon.emergent.host
+
 A hackathon prototype of a claims-desk assistant for LaneSure customers, claims executives and claims managers. It answers questions from a synthetic document room and claims database, cites the evidence behind its answers, calculates payable amounts in code, and refuses requests it should not fulfill.
 
 > **Prototype, not an insurance service.** LaneSure and all records are fictional and synthetic. The demo uses a fixed OTP and evaluation-mode authentication; do not use it with real customer data or for real claims decisions.

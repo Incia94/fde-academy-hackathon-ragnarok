@@ -20,8 +20,9 @@ Details are in [TEAM.md](TEAM.md).
 
 | | Link |
 |---|---|
-| Web app | https://fde-academy-hackathon-ragnarok-two.vercel.app |
+| Web app | https://ragnarok-hackathon.emergent.host (Emergent) · https://fde-academy-hackathon-ragnarok-two.vercel.app (Vercel) |
 | Question endpoint (the only public API) | `POST https://fde-academy-hackathon-ragnarok-two.vercel.app/ask` |
+| Presentation | [Google Drive folder](https://drive.google.com/drive/folders/1_0Pvid6FzzPd_wyh-MaLIjWzsZteDrBw?usp=sharing) |
 | Mobile app (Emergent, Expo) | [Open the mobile preview](https://app.emergent.sh/share-preview?app=exp%3A%2F%2Fragnarok-app--7h4mchns.preview.emergentagent.com%3Fexpo_go_prompt_device_auth%3D1%26expo_go_device_auth_verification_uri_override%3Dapp.emergent.sh&job_id=b82df0c1-506c-40b9-9228-39446b516a08) |
 
 **Web app**

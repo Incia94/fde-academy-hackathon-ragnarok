@@ -1,6 +1,7 @@
 """LaneSure claims desk assistant: FastAPI service. POST /ask keeps the official contract exactly; the other
 endpoints serve the customer app (demo OTP login, uploads, voice)."""
 import base64
+import logging
 import os
 import re
 import time
@@ -367,11 +368,18 @@ async def transcribe(file: UploadFile = File(...), mode: str = Form(default="tra
     for the user to check before sending."""
     if killswitch.blocked("voice"):
         raise HTTPException(503, "Voice is paused right now. Please type your question.")
-    data = await file.read()
+    data = await file.read(10 * 1024 * 1024 + 1)
+    if len(data) > 10 * 1024 * 1024:
+        raise HTTPException(413, "The recording is too long. Please keep it under 25 seconds.")
+    voice.LAST_ERROR["msg"] = None
     res = voice.transcribe_bytes(data, file.filename or "audio.webm", mode=mode)
     if not res:
-        raise HTTPException(503, "Speech-to-text is not configured. Type your question, or use the browser's microphone dictation.")
-    res["detected"] = language.detect(res.get("text", "")) if res.get("text") else None
+        why = voice.LAST_ERROR["msg"] or "speech-to-text is not configured"
+        logging.getLogger("lanesure.voice").warning("voice transcribe failed: %s", why)
+        raise HTTPException(503, why)
+    import re as _re
+    res["text"] = _re.sub(r"^\[\d+s\]\s*", "", res.get("text", ""), flags=_re.M).replace("\n", " ").strip()
+    res["detected"] = language.detect(res["text"]) if res["text"] else None
     return res
 
 

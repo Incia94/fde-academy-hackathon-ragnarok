@@ -15,6 +15,9 @@ def _sarvam_headers():
     return {"api-subscription-key": config.SARVAM_API_KEY}
 
 
+LAST_ERROR = {"msg": None}
+
+
 def transcribe_bytes(data, filename="audio.webm", mode="transcribe"):
     """Returns {text, language, method} or None. Sarvam Saaras identifies the spoken language itself (language_code
     'unknown') across the 22 scheduled Indian languages and English. mode='translate' returns English text."""
@@ -26,8 +29,10 @@ def transcribe_bytes(data, filename="audio.webm", mode="transcribe"):
             r.raise_for_status()
             j = r.json()
             return {"text": j.get("transcript", ""), "language": j.get("language_code"), "method": f"sarvam {config.SARVAM_STT_MODEL} ({mode})"}
-        except Exception:
-            pass
+        except httpx.HTTPStatusError as e:
+            LAST_ERROR["msg"] = f"Sarvam {e.response.status_code}: {e.response.text[:160]}"
+        except Exception as e:
+            LAST_ERROR["msg"] = f"Sarvam unreachable ({type(e).__name__})"
     if config.GROQ_API_KEY:
         try:
             r = httpx.post("https://api.groq.com/openai/v1/audio/transcriptions", timeout=60,
@@ -38,8 +43,10 @@ def transcribe_bytes(data, filename="audio.webm", mode="transcribe"):
             segs = j.get("segments") or []
             text = "\n".join(f"[{s['start']:.0f}s] {s['text'].strip()}" for s in segs) or j.get("text", "")
             return {"text": text, "language": j.get("language"), "method": f"groq {config.GROQ_WHISPER_MODEL} (timestamps)"}
-        except Exception:
-            pass
+        except Exception as e:
+            LAST_ERROR["msg"] = (LAST_ERROR["msg"] or "") + f" | Groq failed ({type(e).__name__})"
+    if not config.SARVAM_API_KEY and not config.GROQ_API_KEY:
+        LAST_ERROR["msg"] = "no SARVAM_API_KEY or GROQ_API_KEY is set on the server"
     return None
 
 

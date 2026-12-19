@@ -560,22 +560,39 @@ async function notifyNew(){
 async function planTrip(){const dest=$('tripDest').value.trim();if(!dest)return;
   const r=await fetch('/alerts/trip',{method:'POST',headers:H(),body:JSON.stringify({destination:dest})});if(r.ok)renderAlerts(await r.json())}
 
-// ---------- voice in: record and let Sarvam detect the language; browser recognition as a fallback
-const mic=$('mic');let rec=null,chunks=[];
+// ---------- voice in: record, convert to 16 kHz WAV, Sarvam detects the language, then the question is sent
+const mic=$('mic');let rec=null,chunks=[],micTimer=null;
 mic.onclick=async()=>{
   if(rec&&rec.state==='recording'){rec.stop();return}
-  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){browserDictation();return}
-  let stream;try{stream=await navigator.mediaDevices.getUserMedia({audio:true})}
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia||!window.MediaRecorder){browserDictation();return}
+  let stream;try{stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}})}
   catch(e){setHint(e.name==='NotAllowedError'?'Microphone permission was blocked. Allow the microphone for this site in your browser settings (the icon at the left of the address bar), then try again.':'No microphone was found on this device.');return}
-  rec=new MediaRecorder(stream);chunks=[];rec.ondataavailable=e=>chunks.push(e.data);
-  rec.onstop=async()=>{mic.classList.remove('rec');stream.getTracks().forEach(t=>t.stop());setHint('Transcribing…');
-    const fd=new FormData();fd.append('file',new Blob(chunks,{type:rec.mimeType||'audio/webm'}),'question.webm');
-    const r=await fetch('/voice/transcribe',{method:'POST',headers:H(false),body:fd});
-    if(r.ok){const d=await r.json();q.value=d.text||'';setHint('');q.focus()}
-    else{setHint('');browserDictation()}};
-  rec.start();mic.classList.add('rec');setHint('Listening… click 🎤 again to stop.')};
-function browserDictation(){const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR)return;
-  const s=new SR();s.lang=navigator.language||'en-IN';s.onresult=e=>{q.value=e.results[0][0].transcript};s.start()}
+  rec=new MediaRecorder(stream);chunks=[];rec.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data)};
+  let left=25;
+  rec.onstop=async()=>{clearInterval(micTimer);mic.classList.remove('rec');stream.getTracks().forEach(t=>t.stop());
+    const raw=new Blob(chunks,{type:rec.mimeType||'audio/webm'});
+    if(raw.size<2000){setHint("I didn't catch anything. Tap 🎤 and speak a little longer.");return}
+    setHint('Understanding what you said…');
+    let body=raw,name='question.'+((rec.mimeType||'').includes('mp4')?'m4a':(rec.mimeType||'').includes('ogg')?'ogg':'webm');
+    try{const w=await toWav(raw);body=w.wav;name='question.wav'}catch(e){/* send the original; Sarvam accepts webm, ogg and m4a too */}
+    const fd=new FormData();fd.append('file',body,name);
+    let d=null,err='';
+    try{const r=await fetch('/voice/transcribe',{method:'POST',headers:H(false),body:fd});d=await r.json().catch(()=>null);if(!r.ok){err=(d&&d.detail)||('error '+r.status);d=null}}
+    catch(e){err='network error'}
+    const text=d&&(d.text||'').trim();
+    if(text){setHint('');q.value=text;send();return}
+    if(d&&!text){setHint("I couldn't make out any words. Please try again closer to the microphone, or type your question.");return}
+    setHint('Speech service unavailable ('+err+'). Trying your browser\'s dictation…');browserDictation()};
+  rec.start(250);mic.classList.add('rec');setHint(`Listening… speak now, then tap 🎤 to send (${left}s)`);
+  micTimer=setInterval(()=>{left--;if(left<=0&&rec.state==='recording'){rec.stop();return}setHint(`Listening… speak now, then tap 🎤 to send (${left}s)`)},1000)};
+function browserDictation(){const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(!SR){setHint('Voice input needs the speech service or Chrome / Edge / Safari dictation. Please type your question.');return}
+  const s=new SR();s.lang=(navigator.language&&navigator.language.includes('-'))?navigator.language:'en-IN';s.interimResults=true;s.maxAlternatives=1;
+  let finalText='';mic.classList.add('rec');setHint('Listening (browser dictation)… speak now.');
+  s.onresult=e=>{let t='';for(const r of e.results){t+=r[0].transcript;if(r.isFinal)finalText=t}q.value=t};
+  s.onerror=e=>{mic.classList.remove('rec');setHint(e.error==='not-allowed'?'Microphone permission was blocked.':"I couldn't hear that. Please try again or type your question.")};
+  s.onend=()=>{mic.classList.remove('rec');const t=(finalText||q.value).trim();if(t){setHint('');q.value=t;send()}};
+  s.start()}
 
 // =================================================================== LaneSure Guardian
 let gStatus=null, gSeen=new Set(JSON.parse(localStorage.getItem('ls_gseen')||'[]')), gNotifs=[];

@@ -156,7 +156,8 @@ def _route(q, user_id, role, mem, trace, kb, index, R, attachments, translated=F
                 "quick_replies": last.get("quick_replies", []), "language_override": tl,
                 "trace": {"agents": ["translate"], "repeat_in": tl}}
     if role == "customer" and mem.get("guardian_event") and q.strip() in (
-            "My vehicle was affected", "My vehicle is damaged", "Review my coverage", "Request assistance"):
+            "My vehicle was affected", "My vehicle is damaged", "Review my coverage", "Request assistance",
+            "Find a garage", "Check engine protection cover"):
         from guardian import assist, store as gstore
         n = next((x for x in gstore.notifications(user_id) if x["event_id"] == mem["guardian_event"]), None)
         if n and q.strip() in n["actions"]:

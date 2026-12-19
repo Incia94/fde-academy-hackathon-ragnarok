@@ -15,3 +15,9 @@ answers.jsonl
 
 # Generated knowledge-base cache (rebuilt automatically)
 app/cache/kb.pickle
+
+# any local virtual environment (.venv, .venv-1, ...) and editor folders
+.venv*/
+.vscode/
+.DS_Store
+env.yaml

@@ -5,3 +5,9 @@ venv
 .venv
 screenshots
 hackathon
+
+# any local virtual environment (.venv, .venv-1, ...) and editor folders
+.venv*/
+.vscode/
+.DS_Store
+env.yaml

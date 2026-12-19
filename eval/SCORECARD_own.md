@@ -33,4 +33,4 @@
 | O8 Was garage G-220 cashless on 20 June 202 | 1 | 1 of 1 | Yes | right answer, with a source |
 | O9 Is garage G-108 cashless today? | 1 | 1 of 1 | Yes | right answer, with a source |
 
-Median answer time: 3 ms. Made with `tools/score.py`.
+Median answer time: 2 ms. Made with `tools/score.py`.

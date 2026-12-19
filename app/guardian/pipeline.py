@@ -19,9 +19,9 @@ from guardian.weather import HAZARDS, LABEL, CITY_STATE
 from services import database as db
 
 log = logging.getLogger("lanesure.guardian")
-SOURCES = ("engine_audio", "telematics", "weather", "disaster")
+SOURCES = ("engine_audio", "obd", "service", "telematics", "weather", "disaster")
 SEVERITIES = ("informational", "low", "moderate", "high")
-DEDUPE_WINDOW = {"engine_audio": 120, "telematics": 120, "weather": 6 * 3600, "disaster": 12 * 3600}
+DEDUPE_WINDOW = {"obd": 600, "service": 24 * 3600, "engine_audio": 120, "telematics": 120, "weather": 6 * 3600, "disaster": 12 * 3600}
 MAX_PER_HOUR = int(os.environ.get("GUARDIAN_MAX_PER_HOUR", "6"))
 HAZARD_SEVERITY = {("heavy_rainfall", "preventive"): "moderate", ("thunderstorm", "preventive"): "moderate",
                    ("hailstorm", "preventive"): "moderate", ("flood", "preventive"): "high",
@@ -111,11 +111,14 @@ def _validate(ev):
     p = ev["payload"]
     if not isinstance(p, dict):
         raise PipelineError("payload must be an object.")
-    if ev["source"] in ("engine_audio", "telematics") and not ev["customer_id"]:
+    if ev["source"] in ("engine_audio", "obd", "service", "telematics") and not ev["customer_id"]:
         raise PipelineError("A vehicle event needs the customer it belongs to.")
     if ev["source"] == "engine_audio":
         if p.get("result") not in ("normal", "anomaly", "insufficient"):
             raise PipelineError("engine_audio events carry an EngineSense result.")
+    elif ev["source"] in ("obd", "service"):
+        if p.get("result") not in ("ok", "attention", "inspection", "service_due", "insufficient"):
+            raise PipelineError(f"{ev['source']} events carry an EngineGuard result.")
     elif ev["source"] == "telematics":
         p["readings"] = telematics.validate(p.get("readings"))
     else:
@@ -147,6 +150,8 @@ def _dedupe_key(ev):
         basis = [round(r[0]["t"], 1), round(r[-1]["t"], 1), round(max(abs(x["ax"]) for x in r), 2), len(r), p.get("scenario")]
     elif ev["source"] == "engine_audio":
         basis = [p.get("sha1"), p.get("result")]
+    elif ev["source"] in ("obd", "service"):
+        basis = [p.get("result"), sorted(f["signal"] for f in p.get("findings", []))]
     else:
         basis = [p.get("hazard"), p.get("phase"), p.get("key") or p.get("title")]
     raw = json.dumps([ev["source"], ev["customer_id"] or ev["area"], basis], default=str)
@@ -162,6 +167,10 @@ def assess(ev):
                     "details": p.get("notes", [])}
         return {"classification": f"engine_{p['result']}", "severity": "informational", "notify": False,
                 "signal": p.get("label"), "details": p.get("notes", [])}
+    if s in ("obd", "service"):
+        notify = p["result"] in ("inspection", "service_due", "attention") and s == "obd" or p["result"] == "service_due"
+        return {"classification": f"{s}_{p['result']}", "severity": p.get("severity", "low"), "notify": notify,
+                "signal": "; ".join(f["signal"] for f in p.get("findings", [])) or p["result"]}
     if s == "telematics":
         c = telematics.classify(p["readings"])
         sev, notify = {"possible_collision": ("high", True), "pothole_impact": ("low", True),
@@ -223,7 +232,7 @@ def policy_context(kb, index, cid, ev):
                       "intimation": f"{w['intimation']['n']} {w['intimation']['unit']}" if w.get("intimation") else None,
                       "engine_protect": "EP" in addons, "idv": pol["idv"]})
     s, p = ev["source"], ev["payload"]
-    if s == "engine_audio":
+    if s in ("engine_audio", "obd", "service"):
         clauses, query = ["E5"], "mechanical electrical breakdown wear and tear exception"
     elif s == "telematics":
         clauses, query = ["C1", "C5", "C6", "F1", "F3"], "accident external means own damage claim intimation survey"
@@ -247,9 +256,12 @@ def policy_context(kb, index, cid, ev):
 def decide(ev, ctx):
     s, a, p = ev["source"], ev["assessment"], ev["payload"]
     escalate = bool(ctx.get("missing_policy"))
-    if s == "engine_audio":
-        actions = ["Ask the assistant", "Dismiss"]
-        rec = "Arrange a professional vehicle inspection"
+    if s in ("engine_audio", "obd"):
+        actions = ["Find a garage", "Check engine protection cover", "Dismiss"]
+        rec = "Arrange a professional inspection"
+    elif s == "service":
+        actions = ["Find a garage", "Dismiss"]
+        rec = "Book a service"
     elif s == "telematics" and a["classification"] == "possible_collision":
         actions = ["I am safe", "I need emergency assistance", "My vehicle is damaged", "False alarm"]
         rec = "Confirm that everyone is safe"
@@ -276,7 +288,7 @@ def _coverage_line(ev, ctx):
                 "A customer executive can help.")
     f = ctx["facts"]
     s, p = ev["source"], ev["payload"]
-    if s == "engine_audio":
+    if s in ("engine_audio", "obd", "service"):
         return ("Mechanical or electrical breakdown and wear and tear are not covered by your policy's own-damage cover, so "
                 "an early inspection can help avoid a larger repair bill. Damage caused by an accident may be covered.")
     if s == "telematics":
@@ -302,10 +314,24 @@ def generate(ev, ctx, decision):
     s, a, p = ev["source"], ev["assessment"], ev["payload"]
     sim = ev["simulated"]
     tag = " (simulated)" if sim else ""
-    if s == "engine_audio":
+    if s == "obd":
+        title = "Engine readings need checking"
+        body = ("Your latest OBD-II readings show " + "; ".join(f["signal"] for f in p.get("findings", [])[:3]) + ". This does "
+                "not confirm a mechanical fault, but a professional inspection may be appropriate.")
+        src = "EngineGuard: OBD-II readings you provided"
+        limits = ["Trouble codes point to an area to check, not to a specific fault.",
+                  "Readings depend on the reader and on when they were taken."]
+    elif s == "service":
+        title = "Service due for your car"
+        body = ("Based on your service history, " + "; ".join(f["signal"] for f in p.get("findings", []) if f["level"] >= 2)
+                + ". A service now helps prevent breakdowns, which aren't covered by your policy.")
+        src = "EngineGuard: service history you provided and LaneSure's repair records"
+        limits = ["Servicing intervals vary by maker; your owner's manual has the exact schedule."]
+    elif s == "engine_audio":
         title = "Unusual engine sound detected" + (" (demonstration sample)" if p.get("demo_sample") else "")
-        body = ("An unusual acoustic pattern has been detected in your vehicle's engine recording. Consider arranging a "
-                "professional vehicle inspection to reduce the risk of further damage.")
+        body = (("Your recent engine recording differs from its previous baseline. " if "baseline" in (p.get("compared_with") or "")
+                 else "Your recent engine recording differs from a normal engine sound. ")
+                + "This does not confirm a mechanical fault, but a professional inspection may be appropriate.")
         src = "EngineSense: engine audio " + ("demonstration sample" if p.get("demo_sample") else "recording you provided")
         limits = ["This is a screening of the sound only, not a diagnosis of any specific fault.",
                   f"The recording was compared with {p.get('compared_with', 'a reference recording')}; phones, distance "
@@ -342,7 +368,10 @@ def generate(ev, ctx, decision):
         limits = ["Being near an affected area does not mean your vehicle was damaged, and it does not by itself make a "
                   "claim payable.",
                   "Matching uses your registered vehicle location, not the car's live position."]
-    why = {"event_source": src, "detected_signal": a.get("signal"),
+    why = {"brand": "LaneSure EngineGuard" if s in ("engine_audio", "obd", "service") else
+           "LaneSure ImpactSense" if s == "telematics" else "LaneSure GeoGuard",
+           "badge": ("Service due" if s == "service" else "Inspection recommended") if s in ("engine_audio", "obd", "service") else None,
+           "event_source": src, "detected_signal": a.get("signal"),
            "reason": _reason(ev), "policy": _coverage_line(ev, ctx), "policy_sources": ctx["citations"],
            "next_steps": _next_steps(ev, decision), "limitations": limits,
            "escalation": "A LaneSure executive should review this with you." if decision["escalate"] else None}
@@ -357,6 +386,8 @@ def _reason(ev):
     s, a = ev["source"], ev["assessment"]
     if s == "engine_audio":
         return "The engine recording differed from a normal idling engine by more than the screening threshold."
+    if s in ("obd", "service"):
+        return "One or more of the readings crossed EngineGuard's screening rules."
     if s == "telematics":
         return f"The readings matched the rule for '{a.get('label', a['classification'])}': {a.get('signal')}."
     return ("An official or forecast alert covers your registered vehicle location, and you have allowed LaneSure to use "
@@ -365,7 +396,9 @@ def _reason(ev):
 
 def _next_steps(ev, decision):
     s, p = ev["source"], ev["payload"]
-    if s == "engine_audio":
+    if s == "service":
+        return ["Book a service at a garage you trust.", "Mention any recurring problems listed here."]
+    if s in ("engine_audio", "obd"):
         return ["Avoid long drives until the car is checked.", "Book an inspection at a garage you trust.",
                 "Ask the assistant if you are unsure what to do next."]
     if s == "telematics" and ev["assessment"]["classification"] == "possible_collision":

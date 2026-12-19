@@ -16,7 +16,7 @@ MAX_AUDIO = 8 * 1024 * 1024
 
 
 def demo_mode():
-    return os.environ.get("DEMO_MODE", "true").lower() == "true"
+    return os.environ.get("DEMO_MODE", "true").lower() == "true"  # the app shows the simulator only with ?demo=1
 
 
 DEMO_CUSTOMER = os.environ.get("DEMO_CUSTOMER_ID", "CU-10027")
@@ -126,6 +126,57 @@ async def analyze_audio(authorization: str | None = Header(default=None), file: 
 def audio_samples():
     return {"samples": [{"key": "normal", "label": "Normal idle (demonstration)", "url": "/static/guardian/demo_normal_engine.wav"},
                         {"key": "unusual", "label": "Unusual sounds (demonstration)", "url": "/static/guardian/demo_unusual_engine.wav"}]}
+
+
+# ------------------------------------------------------------------ EngineGuard: OBD-II and service history
+class OBD(BaseModel):
+    dtc_codes: list[str] = Field(default_factory=list, max_length=30)
+    coolant_temp_c: float | None = None
+    idle_rpm: float | None = None
+    battery_v: float | None = None
+    oil_pressure_kpa: float | None = None
+    fuel_trim_pct: float | None = None
+    check_engine_light: bool = False
+    source: str = Field(default="manual", max_length=40)  # "manual" or the device/app that sent it
+
+
+@router.post("/guardian/obd")
+def obd(o: OBD, authorization: str | None = Header(default=None)):
+    cid = _customer(authorization)
+    _paused()
+    from guardian import engineguard
+    try:
+        r = engineguard.analyze_obd(o.model_dump())
+    except ValueError as e:
+        raise HTTPException(422, str(e))
+    kb, index = _kb()
+    ev = pipeline.process({"source": "obd", "type": r["result"], "customer_id": cid, "simulated": False,
+                           "payload": {**r, "device": o.source}}, kb, index)
+    r["event"] = {"id": ev["event_id"], "status": ev["status"], "notifications": ev["notifications"]}
+    return r
+
+
+class Service(BaseModel):
+    odometer_km: float | None = None
+    last_service_date: str | None = Field(default=None, max_length=10)
+    last_service_km: float | None = None
+
+
+@router.post("/guardian/service-history")
+def service_history(sv: Service, authorization: str | None = Header(default=None)):
+    cid = _customer(authorization)
+    _paused()
+    from guardian import engineguard
+    try:
+        r = engineguard.analyze_service(cid, sv.model_dump())
+    except ValueError as e:
+        raise HTTPException(422, str(e))
+    kb, index = _kb()
+    if r["result"] != "insufficient":
+        ev = pipeline.process({"source": "service", "type": r["result"], "customer_id": cid, "simulated": False,
+                               "payload": r}, kb, index)
+        r["event"] = {"id": ev["event_id"], "status": ev["status"], "notifications": ev["notifications"]}
+    return r
 
 
 # ------------------------------------------------------------------ ImpactSense

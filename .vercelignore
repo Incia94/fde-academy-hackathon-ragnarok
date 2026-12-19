@@ -1,0 +1,19 @@
+.venv
+venv
+**/__pycache__
+app/.env
+env.yaml
+hackathon
+screenshots
+tests
+eval/answers.jsonl
+answers.jsonl
+data/database/csv
+data/database/lanesure_claims.sql
+app/cache/kb.pickle
+
+# any local virtual environment (.venv, .venv-1, ...) and editor folders
+.venv*/
+.vscode/
+.DS_Store
+env.yaml

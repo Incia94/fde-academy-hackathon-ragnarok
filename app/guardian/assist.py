@@ -91,6 +91,30 @@ def _reply_for(kb, action, notif, ev, ctx, cover, mem, user_id):
         return {"answer": "\n".join(l for l in lines if l is not None), "value": None, "sources": src,
                 "quick_replies": ["My vehicle was affected" if "My vehicle was affected" in notif["actions"] else
                                   "What does my policy cover?", "Connect me to a customer executive"]}
+    if action == "Find a garage":
+        from agents import claims_agent as ca
+        from services import database as db
+        city = (db.customer(user_id) or {}).get("city")
+        if city and db.one("SELECT 1 FROM garages WHERE city = ?", city):
+            r = ca.garages_in_city(kb.rules, city, "customer")
+            r["answer"] = "A professional inspection is a good idea. " + r["answer"]
+            r["quick_replies"] = ["Check engine protection cover", "Connect me to a customer executive"]
+            return r
+        return ca.ask_garage_city()
+    if action == "Check engine protection cover":
+        f = ctx.get("facts") or {}
+        has = f.get("engine_protect")
+        lines = [("You have the **Engine Protect** add-on. " if has else "Your policy **doesn't include Engine Protect**. ")
+                 + "Engine Protect pays for damage to the engine caused by water getting into it, hydrostatic lock, or oil "
+                   "leaking after an accident, subject to depreciation and your deductibles.",
+                 "",
+                 "It doesn't cover mechanical or electrical breakdown or wear and tear, which your policy excludes. So if the "
+                 "inspection finds a fault from normal use, the repair is yours to pay; if the engine was damaged in an "
+                 "accident or by water, tell us and we'll look at a claim."]
+        if not has:
+            lines += ["", "You can add Engine Protect when your policy renews."]
+        return {"answer": "\n".join(lines), "value": None, "sources": ["03_Addon_Covers_Wording.pdf, clauses P1 and P2"] + src,
+                "quick_replies": ["Find a garage", "Connect me to a customer executive"]}
     if action == "Request assistance":
         from agents.care_agent import _record, _phone_tail
         _record(user_id, "customer executive", f"Guardian alert {notif['id']}: {notif['title']}")

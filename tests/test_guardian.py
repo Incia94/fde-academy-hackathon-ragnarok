@@ -68,7 +68,8 @@ def test_engine_anomaly_creates_a_notification_without_diagnosis(client, H):
     r = client.post("/guardian/audio/analyze", headers=H, data={"sample": "unusual"}).json()
     assert r["result"] == "anomaly" and r["demonstration"] and r["event"]["notifications"]
     n = client.get("/notifications", headers=H).json()["notifications"][0]
-    assert n["body"].startswith("An unusual acoustic pattern has been detected in your vehicle's engine recording.")
+    assert n["body"].startswith("Your recent engine recording differs from") and "does not confirm a mechanical fault" in n["body"]
+    assert n["actions"] == ["Find a garage", "Check engine protection cover", "Dismiss"] and n["why"]["badge"] == "Inspection recommended"
     assert "not a probability" in " ".join(n["why"]["limitations"]) and "demonstration" in n["title"]
     assert "not covered" in n["why"]["policy"]  # mechanical breakdown (E5), stated honestly
 
@@ -219,3 +220,31 @@ def test_rate_limit_spares_high_severity(client, H, monkeypatch):
     monkeypatch.setattr(pipeline, "MAX_PER_HOUR", 0)
     assert not client.post("/guardian/telemetry", headers=H, json={"scenario": "pothole"}).json()["event"]["notifications"]
     assert client.post("/guardian/telemetry", headers=H, json={"scenario": "collision"}).json()["event"]["notifications"]
+
+
+# ------------------------------------------------------------------ EngineGuard: OBD-II and service history
+def test_obd_readings(client, H):
+    r = client.post("/guardian/obd", headers=H, json={"dtc_codes": ["P0301"], "coolant_temp_c": 108, "idle_rpm": 800}).json()
+    assert r["result"] == "inspection" and r["event"]["notifications"]
+    ok = client.post("/guardian/obd", headers=H, json={"coolant_temp_c": 90, "idle_rpm": 800, "battery_v": 12.6}).json()
+    assert ok["result"] == "ok" and not ok["event"]["notifications"]
+    assert client.post("/guardian/obd", headers=H, json={"dtc_codes": ["ZZZ"]}).status_code == 422
+    assert client.post("/guardian/obd", headers=H, json={"coolant_temp_c": 999}).status_code == 422
+    assert client.post("/guardian/obd", json={"dtc_codes": ["P0301"]}).status_code == 401
+
+
+def test_service_history(client, H):
+    r = client.post("/guardian/service-history", headers=H, json={"odometer_km": 48000, "last_service_date": "2025-09-10",
+                                                                  "last_service_km": 36000}).json()
+    assert r["result"] == "service_due" and r["event"]["notifications"]
+    bad = client.post("/guardian/service-history", headers=H, json={"odometer_km": 1000, "last_service_km": 5000})
+    assert bad.status_code == 422
+
+
+def test_engine_actions_find_garage_and_engine_protect(client, H):
+    client.post("/guardian/obd", headers=H, json={"dtc_codes": ["P0301"], "coolant_temp_c": 108})
+    n = [x for x in client.get("/notifications", headers=H).json()["notifications"] if x["source"] == "obd"][0]
+    g = client.post(f"/notifications/{n['id']}/respond", headers=H, json={"action": "Find a garage"}).json()
+    assert "network garages in Pune" in g["reply"]["answer"]
+    e = client.post(f"/notifications/{n['id']}/respond", headers=H, json={"action": "Check engine protection cover"}).json()
+    assert "doesn't include Engine Protect" in e["reply"]["answer"] and "wear and tear" in e["reply"]["answer"]

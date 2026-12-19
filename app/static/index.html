@@ -208,6 +208,17 @@ main{background:var(--canvas)}
   .row.box{border-radius:18px;padding:6px}.row.box .ib{width:34px;height:36px}
   .disc{display:none}
 }
+
+.tabs{display:flex;gap:4px;background:#f3f3f0;border-radius:12px;padding:4px}
+.tab{flex:1;border:0;background:transparent;border-radius:9px;padding:8px 6px;font:inherit;font-size:12.5px;cursor:pointer;color:#555;white-space:nowrap}
+.tab.on{background:#fff;color:var(--ink);font-weight:600;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.tp{display:flex;flex-direction:column;gap:10px}
+.fgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}.fgrid label{font-size:12px;color:#555;display:flex;flex-direction:column;gap:4px}
+.fgrid input{padding:9px 10px;border:1px solid #ddd;border-radius:10px;font:inherit;font-size:14px}
+.mini{font-size:12.5px;display:flex;gap:6px;align-items:center;color:#444}
+.gcard.eg{grid-column:span 1}
+.gn .brand-row{display:flex;justify-content:space-between;align-items:center;font-size:11.5px;color:#666;margin-bottom:4px;padding-right:18px}
+.gn .badge2{background:#fff1db;color:#8a5300;border-radius:6px;padding:1px 7px;font-weight:700;font-size:11px}
 </style></head><body>
 <div class="topbar"><button onclick="document.body.classList.add('menu')" aria-label="Menu">☰</button>
   <div class="t">LaneSure <b>AI</b><small style="display:flex;align-items:center;gap:5px;white-space:nowrap;font-size:10.5px"><span class="dot" style="width:7px;height:7px"></span>Online · Ready to help you 24×7</small></div>
@@ -295,37 +306,61 @@ main{background:var(--canvas)}
 <section id="guardian" aria-label="LaneSure Guardian">
  <div class="gwrap">
   <div class="ghead"><h2>🛡️ LaneSure <b>Guardian</b></h2><button class="chip" onclick="closeGuardian()">Close</button></div>
-  <p class="gsub">Spots risks to your car early, warns you before damage happens, and helps you claim when it does.</p>
+  <p class="gsub">Spots risks early and helps you act before damage happens.</p>
   <div class="consents" id="gConsents">
-   <label class="tog"><input type="checkbox" data-k="location"> 📍 Use my registered vehicle location for weather alerts</label>
-   <label class="tog"><input type="checkbox" data-k="microphone"> 🎙️ Analyse engine recordings I make</label>
-   <label class="tog"><input type="checkbox" data-k="notifications"> 🔔 Send me push notifications</label>
+   <label class="tog"><input type="checkbox" data-k="location"> 📍 Location alerts</label>
+   <label class="tog"><input type="checkbox" data-k="microphone"> 🎙️ Engine recordings</label>
+   <label class="tog"><input type="checkbox" data-k="notifications"> 🔔 Push notifications</label>
   </div>
   <div class="ggrid">
-   <div class="gcard" id="cEngine">
-    <h3>🔊 EngineSense</h3><p class="d">Record 5 to 15 seconds of your engine idling (bonnet open, phone about 30 cm away), or upload a WAV or MP3. We compare it with a normal engine sound.</p>
-    <div class="gbtns"><button class="gb p" id="recBtn" onclick="engineRecord()">🎙️ Record</button>
-     <button class="gb" onclick="$('engFile').click()">📁 Upload audio</button>
-     <input type="file" id="engFile" accept="audio/*,.wav,.mp3" hidden></div>
-    <div class="gbtns"><span style="font-size:12px;color:#666;align-self:center">Demo samples:</span>
-     <button class="gb" onclick="engineSample('normal')">▶ Normal idle</button><button class="gb" onclick="engineSample('unusual')">▶ Unusual sounds</button></div>
-    <label style="font-size:12.5px;display:flex;gap:6px;align-items:center"><input type="checkbox" id="engBase"> Save my next recording as my engine's normal sound (baseline)</label>
-    <canvas class="wave" id="engWave" width="600" height="80"></canvas>
-    <div id="engRes" class="res">No recording yet. We never record in the background: the microphone is on only while you press Record.</div>
+   <div class="gcard eg" id="cEngine">
+    <h3>🔧 EngineGuard</h3>
+    <div class="tabs"><button class="tab on" data-t="snd">🎙️ Engine sound</button><button class="tab" data-t="obd">🔌 OBD-II data</button><button class="tab" data-t="svc">🧾 Service history</button></div>
+    <div class="tp" id="tp-snd">
+     <p class="d">Record a short clip while the vehicle is safely parked, engine idling, bonnet open.</p>
+     <div class="gbtns"><button class="gb p" id="recBtn" onclick="engineRecord()">🎙️ Record</button>
+      <button class="gb" onclick="$('engFile').click()">📁 Upload audio</button>
+      <input type="file" id="engFile" accept="audio/*,.wav,.mp3" hidden></div>
+     <label class="mini"><input type="checkbox" id="engBase"> Save as my engine's normal sound (baseline)</label>
+     <canvas class="wave" id="engWave" width="600" height="80"></canvas>
+     <div id="engRes" class="res" style="display:none"></div>
+    </div>
+    <div class="tp" id="tp-obd" style="display:none">
+     <p class="d">Diagnostic trouble codes, engine temperature, RPM and other supported readings from a compatible OBD-II device or app.</p>
+     <div class="fgrid">
+      <label>Trouble codes<input id="obdCodes" placeholder="e.g. P0301, P0420"></label>
+      <label>Coolant °C<input id="obdTemp" inputmode="decimal" placeholder="90"></label>
+      <label>Idle RPM<input id="obdRpm" inputmode="numeric" placeholder="800"></label>
+      <label>Battery V<input id="obdBatt" inputmode="decimal" placeholder="12.6"></label>
+     </div>
+     <label class="mini"><input type="checkbox" id="obdMil"> Check-engine light is on</label>
+     <div class="gbtns"><button class="gb p" onclick="obdCheck()">Check readings</button></div>
+     <div id="obdRes" class="res" style="display:none"></div>
+    </div>
+    <div class="tp" id="tp-svc" style="display:none">
+     <p class="d">Mileage, previous repairs, servicing intervals and recurring problems.</p>
+     <div class="fgrid">
+      <label>Odometer km<input id="svOdo" inputmode="numeric" placeholder="48000"></label>
+      <label>Last service date<input id="svDate" type="date"></label>
+      <label>Km at last service<input id="svKm" inputmode="numeric" placeholder="38000"></label>
+     </div>
+     <div class="gbtns"><button class="gb p" onclick="svcCheck()">Check history</button></div>
+     <div id="svcRes" class="res" style="display:none"></div>
+    </div>
    </div>
    <div class="gcard" id="cImpact">
-    <h3>💥 ImpactSense <span class="simtag">SIMULATED TELEMATICS</span></h3>
-    <p class="d">A sensor-fusion rule engine reads acceleration, gyroscope and speed to tell a possible collision from hard braking or a pothole. This web prototype uses simulated readings; it is not a continuous crash-detection system.</p>
-    <div class="gbtns"><button class="gb" onclick="impact('normal')">Normal driving</button><button class="gb" onclick="impact('hard_braking')">Sudden braking</button>
-     <button class="gb" onclick="impact('pothole')">Pothole</button><button class="gb p" onclick="impact('collision')">Possible collision</button></div>
-    <canvas class="wave" id="impWave" width="600" height="80"></canvas>
-    <div id="impRes" class="res">Choose a simulated drive to see how it is classified.</div>
+    <h3>💥 ImpactSense</h3>
+    <p class="d">Detects a possible collision from your car's motion sensors and checks you're safe.</p>
+    <div class="res">Needs a compatible telematics device or vehicle integration. Not connected.</div>
+    <canvas class="wave" id="impWave" width="600" height="80" style="display:none"></canvas>
+    <div id="impRes" class="res" style="display:none"></div>
    </div>
    <div class="gcard" id="cGeo">
-    <h3>🌧️ GeoGuard</h3><p class="d">Weather and disaster alerts for your registered vehicle location, from NDMA SACHET (which carries IMD warnings) and Open-Meteo forecasts, matched to your policy.</p>
+    <h3>🌧️ GeoGuard</h3>
+    <p class="d">Official weather and disaster alerts for your registered vehicle location.</p>
     <div class="res" id="geoLoc">Location: -</div>
     <div class="gbtns"><button class="gb p" onclick="geoCheck()">Check alerts now</button></div>
-    <div id="geoRes" class="res">Being near an affected area never means your car was damaged; we'll ask you.</div>
+    <div id="geoRes" class="res" style="display:none"></div>
    </div>
   </div>
   <div class="demo-panel" id="demoPanel" style="display:none">
@@ -599,7 +634,7 @@ async function gLoadStatus(){
   try{gStatus=await gFetch('/guardian/status')}catch(e){return}
   document.querySelectorAll('#gConsents input').forEach(i=>{i.checked=!!gStatus.consents[i.dataset.k]});
   $('geoLoc').innerHTML=`📍 Registered vehicle location: <b>${esc(gStatus.registered_location||'unknown')}</b> ${gStatus.consents.location?'· alerts on':'· <i>alerts off until you allow location use</i>'}`;
-  $('demoPanel').style.display=gStatus.demo_mode?'':'none';
+  $('demoPanel').style.display=(gStatus.demo_mode&&/[?&]demo=1/.test(location.search))?'':'none';
   if(gStatus.demo_mode&&!$('demoBtns').children.length){
     const d=await gFetch('/demo/scenarios');
     $('demoBtns').innerHTML=Object.entries(d.scenarios).map(([k,v])=>`<button class="gb" onclick="demoTrigger('${k}')">${esc(v)}</button>`).join('')}}
@@ -617,7 +652,7 @@ function envelope(f32,n){const out=[],step=Math.max(1,Math.floor(f32.length/n));
 // ---- EngineSense
 let engRec=null,engChunks=[],engTimer=null;
 function needMic(){if(gStatus&&gStatus.consents.microphone)return false;
-  $('engRes').className='res insufficient';$('engRes').innerHTML='Please turn on <b>“Analyse engine recordings I make”</b> above first. Your recordings are used only for this check.';return true}
+  $('engRes').style.display='';$('engRes').className='res insufficient';$('engRes').innerHTML='Please turn on <b>“Analyse engine recordings I make”</b> above first. Your recordings are used only for this check.';return true}
 async function engineRecord(){
   if(engRec&&engRec.state==='recording'){engRec.stop();return}
   if(needMic())return;
@@ -628,7 +663,7 @@ async function engineRecord(){
   engTimer=setInterval(()=>{left--;$('recBtn').textContent=`⏹ Stop (${left}s)`;if(left<=0&&engRec.state==='recording')engRec.stop()},1000);
   engRec.onstop=async()=>{clearInterval(engTimer);stream.getTracks().forEach(t=>t.stop());$('recBtn').className='gb p';$('recBtn').textContent='🎙️ Record';
     await engineUpload(new Blob(engChunks,{type:engRec.mimeType||'audio/webm'}),'recording')};
-  engRec.start();$('engRes').className='res';$('engRes').textContent='Recording… keep the phone steady near the engine.'}
+  engRec.start();$('engRes').style.display='';$('engRes').className='res';$('engRes').textContent='Recording… keep the phone steady near the engine.'}
 $('engFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;if(needMic())return;await engineUpload(f,f.name)};
 async function toWav(blob){
   const buf=await blob.arrayBuffer();const AC=window.AudioContext||window.webkitAudioContext;const ac=new AC();
@@ -641,7 +676,7 @@ async function toWav(blob){
   for(let i=0;i<d.length;i++)v.setInt16(44+i*2,Math.max(-1,Math.min(1,d[i]))*32767,true);
   return {wav:new Blob([ab],{type:'audio/wav'}),env:envelope(d,240)}}
 async function engineUpload(blob,name){
-  $('engRes').className='res';$('engRes').textContent='Analysing the sound…';
+  $('engRes').style.display='';$('engRes').className='res';$('engRes').textContent='Analysing the sound…';
   let file=blob,env=null;try{const w=await toWav(blob);file=w.wav;env=w.env;drawWave('engWave',env)}catch(e){/* send as is; the server says if it can't read it */}
   const fd=new FormData();fd.append('file',file,'engine.wav');if($('engBase').checked)fd.append('save_as_baseline','true');
   try{const d=await gFetch('/guardian/audio/analyze',{method:'POST',headers:H(false),body:fd});engineShow(d,env)}
@@ -651,7 +686,7 @@ async function engineSample(k){
   try{new Audio(`/static/guardian/demo_${k}_engine.wav`).play()}catch(e){}
   const fd=new FormData();fd.append('sample',k);
   try{const d=await gFetch('/guardian/audio/analyze',{method:'POST',headers:H(false),body:fd});engineShow(d)}catch(e){$('engRes').className='res insufficient';$('engRes').textContent=e.message}}
-function engineShow(d,env){
+function engineShow(d,env){$('engRes').style.display='';
   if(!env)drawWave('engWave',d.waveform);
   if(d.baseline_saved){$('engRes').className='res normal';$('engRes').innerHTML='<b>Baseline saved</b>Future recordings will be compared with this one.';$('engBase').checked=false;return}
   const sig=d.signals||{},names={timbre_shift:'Overall sound',high_frequency_energy:'High-pitched energy',transient_knocks:'Knocking / ticking',rhythm_irregularity:'Uneven rhythm'};
@@ -663,6 +698,29 @@ function engineShow(d,env){
    ${d.compared_with?`<div style="font-size:11.5px;color:#666;margin-top:4px">Compared with ${esc(d.compared_with)} · ${esc(d.method)}</div>`:''}
    ${d.event&&d.event.notifications.length?'<div style="font-size:12.5px;margin-top:6px">🔔 A notification has been added to your notifications.</div>':''}`;
   gPoll()}
+
+
+// ---- EngineGuard tabs, OBD-II and service history
+document.querySelectorAll('#cEngine .tab').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('#cEngine .tab').forEach(x=>x.classList.toggle('on',x===b));
+  ['snd','obd','svc'].forEach(k=>$('tp-'+k).style.display=k===b.dataset.t?'':'none')});
+function egShow(id,d,okLabel){const el=$(id);el.style.display='';
+  const cls={ok:'normal',attention:'insufficient',inspection:'anomaly',service_due:'anomaly',insufficient:'insufficient'}[d.result]||'';
+  const head={ok:okLabel,attention:'Worth keeping an eye on',inspection:'Inspection recommended',service_due:'Service due',insufficient:'Not enough information'}[d.result]||d.result;
+  el.className='res '+cls;
+  el.innerHTML=`<b>${esc(head)}</b>${(d.findings||[]).length?'<ul style="margin:6px 0 4px 18px;padding:0">'+d.findings.map(f=>`<li><b style="display:inline;font-size:13px">${esc(f.signal)}</b>: ${esc(f.meaning)}</li>`).join('')+'</ul>':''}
+   ${(d.repairs||[]).length?`<div style="font-size:12.5px;margin-top:4px">LaneSure repair records: ${d.repairs.map(r=>`${esc(r.date)} ${esc(r.cause)} (${esc(r.status)})`).join(', ')}</div>`:''}
+   <div style="font-size:12.5px;margin-top:4px">${(d.notes||[]).map(esc).join(' ')}</div>
+   ${d.event&&d.event.notifications&&d.event.notifications.length?'<div style="font-size:12.5px;margin-top:6px">🔔 Added to your notifications.</div>':''}`;
+  gPoll()}
+async function obdCheck(){
+  const codes=$('obdCodes').value.split(/[\s,;]+/).filter(Boolean),n=id=>$(id).value.trim()===''?null:Number($(id).value);
+  try{const d=await gFetch('/guardian/obd',{method:'POST',headers:H(),body:JSON.stringify({dtc_codes:codes,coolant_temp_c:n('obdTemp'),idle_rpm:n('obdRpm'),battery_v:n('obdBatt'),check_engine_light:$('obdMil').checked})});
+    egShow('obdRes',d,'Readings look normal')}catch(e){$('obdRes').style.display='';$('obdRes').className='res insufficient';$('obdRes').textContent=e.message}}
+async function svcCheck(){
+  const n=id=>$(id).value.trim()===''?null:Number($(id).value);
+  try{const d=await gFetch('/guardian/service-history',{method:'POST',headers:H(),body:JSON.stringify({odometer_km:n('svOdo'),last_service_date:$('svDate').value||null,last_service_km:n('svKm')})});
+    egShow('svcRes',d,'Servicing looks up to date')}catch(e){$('svcRes').style.display='';$('svcRes').className='res insufficient';$('svcRes').textContent=e.message}}
 
 // ---- ImpactSense
 async function impact(sc){
@@ -683,7 +741,7 @@ function drawImpact(pts){const c=$('impWave'),x=c.getContext('2d');x.clearRect(0
 
 // ---- GeoGuard
 async function geoCheck(){
-  $('geoRes').className='res';$('geoRes').textContent='Checking official alerts and forecasts…';
+  $('geoRes').style.display='';$('geoRes').className='res';$('geoRes').textContent='Checking official alerts and forecasts…';
   try{const d=await gFetch('/guardian/weather-alerts');
     if(d.consent_required){$('geoRes').className='res insufficient';$('geoRes').textContent=d.message;return}
     $('geoRes').className='res '+(d.alerts.length?'anomaly':'normal');
@@ -713,14 +771,15 @@ async function gPoll(openIfImpact){
   if('Notification' in window&&Notification.permission==='granted'&&gStatus&&gStatus.consents.notifications){
     const reg=await swReg();fresh.filter(n=>n.severity!=='informational').forEach(n=>{const o={body:n.body.slice(0,180),tag:n.id,icon:'/icon.svg',data:{url:'/?alerts=1'}};
       if(reg&&reg.showNotification)reg.showNotification(n.title,o);else new Notification(n.title,o)})}}
-function srcName(s){return {engine_audio:'EngineSense',telematics:'ImpactSense',weather:'GeoGuard · weather',disaster:'GeoGuard · disaster alert'}[s]||s}
+function srcName(s){return {engine_audio:'EngineGuard · sound',obd:'EngineGuard · OBD-II',service:'EngineGuard · service history',telematics:'ImpactSense',weather:'GeoGuard · weather',disaster:'GeoGuard · disaster alert'}[s]||s}
 function renderGList(){
   $('gList').innerHTML=gNotifs.length?gNotifs.map(n=>{const w=n.why||{};return `<div class="gn ${n.severity} ${n.read?'':'unread'}" id="gn-${n.id}" onclick="gRead('${n.id}')">
+    ${w.brand?`<div class="brand-row"><span>${esc(w.brand)}</span>${w.badge?`<span class="badge2">${esc(w.badge)}</span>`:''}</div>`:''}
     <div class="t">${esc(n.title)}</div>
     <div class="m"><span class="sev ${n.severity}">${SEV[n.severity]||n.severity}</span>${n.simulated?'<span class="simtag">SIMULATED</span>':'<span class="livetag">LIVE</span>'}<span>${esc(srcName(n.source))}</span><span>· ${ago(n.created_at)}</span>${n.vehicle?`<span>· 🚗 ${esc(n.vehicle)}</span>`:''}</div>
     <div>${esc(n.body)}</div>
     ${n.recommended_action?`<div class="rec">👉 <b>Recommended:</b> ${esc(n.recommended_action)}</div>`:''}
-    ${n.status==='open'||n.status==='in_conversation'?`<div class="acts">${n.actions.map(a=>`<button class="gb${/damaged|affected|emergency/.test(a)?' p':''}" onclick='event.stopPropagation();gRespond(${JSON.stringify(n.id)},${JSON.stringify(a).replace(/'/g,"&#39;")})'>${esc(a)}</button>`).join('')}</div>`:`<div class="msg">${esc({safe:'You told us you are safe.',false_positive:'Marked as a false alarm.',dismissed:'Dismissed.',emergency_info:'Emergency numbers shown.'}[n.status]||'')}</div>`}
+    ${n.status==='open'||n.status==='in_conversation'?`<div class="acts">${n.actions.map(a=>`<button class="gb${/damaged|affected|emergency|Find a garage/.test(a)?' p':''}" onclick='event.stopPropagation();gRespond(${JSON.stringify(n.id)},${JSON.stringify(a).replace(/'/g,"&#39;")})'>${esc(a)}</button>`).join('')}</div>`:`<div class="msg">${esc({safe:'You told us you are safe.',false_positive:'Marked as a false alarm.',dismissed:'Dismissed.',emergency_info:'Emergency numbers shown.'}[n.status]||'')}</div>`}
     <div class="msg" id="gm-${n.id}" style="display:none"></div>
     <details onclick="event.stopPropagation()"><summary>Why am I seeing this?</summary>
      <div><b>Event source:</b> ${esc(w.event_source||'')}</div><div><b>Detected signal:</b> ${esc(w.detected_signal||'')}</div>

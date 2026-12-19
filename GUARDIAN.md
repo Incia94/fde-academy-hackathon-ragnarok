@@ -12,7 +12,9 @@ It lives inside the existing app. Customers open it with the 🛡️ **Guardian*
 
 | Part | Real in this build | Simulated or mocked |
 |---|---|---|
-| **EngineSense** (engine sound) | Microphone recording and uploads (WAV and MP3, other browser formats converted to WAV in the browser). Log-mel/MFCC features (librosa, or an equivalent NumPy path). Quality checks, comparison with a reference or the customer's own baseline, and the three outcomes. | The **demonstration samples** are synthesised engine sounds and are labelled "demonstration". The generic reference is synthetic. |
+| **EngineGuard: OBD-II data** | Rule checks on diagnostic trouble codes (SAE J2012 groups), coolant temperature, idle RPM, battery voltage, oil pressure, fuel trim and the check-engine light. Readings come from a compatible OBD-II reader or app (`POST /guardian/obd`), or the customer types them in. | No device is paired in this prototype. |
+| **EngineGuard: service history** | Overdue checks by kilometres and months since the last service, plus LaneSure's own repair records (claims on this car) and recurring non-accident problems (`POST /guardian/service-history`). | Nothing. |
+| **EngineGuard: engine sound** (EngineSense) | Microphone recording and uploads (WAV and MP3, other browser formats converted to WAV in the browser). Log-mel/MFCC features (librosa, or an equivalent NumPy path). Quality checks, comparison with a reference or the customer's own baseline, and the three outcomes. | The **demonstration samples** are synthesised engine sounds and are labelled "demonstration". The generic reference is synthetic. |
 | **ImpactSense** (crash detection) | The sensor-fusion rule engine (acceleration, gyroscope, speed change) with configurable thresholds, the four classes, and validation. | **All telematics readings are simulated** (four scripted drives). The web app is **not** a continuous crash-detection system, and the UI says so. |
 | **GeoGuard** (weather and disasters) | NDMA SACHET CAP RSS feed (which carries IMD warnings) and the Open-Meteo forecast, matched to the registered city or state, with location consent. | When live feeds are off or unreachable, alerts come only from the demo simulator and are labelled "simulated". IMD's direct APIs need IP whitelisting, so IMD is reached through SACHET. |
 | **Event pipeline** | All 10 stages run for every event, real or simulated (see the diagram). | Nothing. Simulated events take the same path. |
@@ -65,7 +67,9 @@ All of them need a signed-in session. A customer only sees and acts on their own
 | `GET /notifications` | The caller's notifications and unread count |
 | `PATCH /notifications/{id}/read` | Mark as read (404 for someone else's) |
 | `POST /notifications/{id}/respond` | `{action}`: closes the notification, shows emergency numbers, or opens a contextual chat |
-| `GET /demo/scenarios`, `POST /demo/trigger` | Live Demo Simulator (only when `DEMO_MODE=true`; 404 otherwise) |
+| `POST /guardian/obd` | OBD-II readings: `{dtc_codes, coolant_temp_c, idle_rpm, battery_v, oil_pressure_kpa, fuel_trim_pct, check_engine_light}` |
+| `POST /guardian/service-history` | `{odometer_km, last_service_date, last_service_km}` |
+| `GET /demo/scenarios`, `POST /demo/trigger` | Live Demo Simulator (only when `DEMO_MODE=true`; 404 otherwise). In the app the panel is hidden unless the URL has `?demo=1`. |
 
 ## Environment variables (all optional)
 
@@ -122,7 +126,9 @@ python -m pytest -q tests                 # 121 tests, 23 of them in tests/test_
 
 ## Three-minute demo
 
-Sign in with **Customer, Pune** (Venkat; Kia Sonet; no Engine Protect) and open 🛡️ **Guardian**.
+Open the app with **`?demo=1`** at the end of the address (this shows the Live Demo Simulator), sign in with **Customer, Pune** (Venkat; Kia Sonet; no Engine Protect) and open 🛡️ **Guardian**.
+
+The engine notification now reads like this: **LaneSure EngineGuard** · *Inspection recommended* · **Unusual engine sound detected** · "Your recent engine recording differs from its previous baseline. This does not confirm a mechanical fault, but a professional inspection may be appropriate." Its buttons are **Find a garage** and **Check engine protection cover**.
 
 1. **0:00 to 0:30: the idea.** "LaneSure doesn't wait for a claim. Guardian listens to the engine, feels the drive and watches the weather, and tells you what your own policy means." Point at the three cards and the consent toggles: nothing works without consent.
 2. **0:30 to 1:10: EngineSense.**

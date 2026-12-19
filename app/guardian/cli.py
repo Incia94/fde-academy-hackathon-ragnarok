@@ -69,9 +69,12 @@ def main(argv=None):
             a_["title"] = args.title
         a_["key"] = a_["key"] + f"-{args.customer or 'all'}"
         from ingestion import kb as kb_mod
-        from retrieval.index import HybridIndex
         kb = kb_mod.build()
-        index = HybridIndex(kb.chunks)
+        try:  # the retrieval index only adds supporting citations; alerts work without it
+            from retrieval.index import HybridIndex
+            index = HybridIndex(kb.chunks)
+        except Exception:
+            index = None
         ev = {"source": "disaster" if args.phase == "post_event" else "weather", "type": args.hazard, "area": city,
               "customer_id": args.customer, "simulated": not args.live, "payload": a_}
         res = pipeline.process(ev, kb, index)

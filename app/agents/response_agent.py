@@ -55,6 +55,8 @@ def finalise(resp, role, user_id, trace, kb, question=""):
            "trace": trace}
     if resp.get("breakdown"):
         out["breakdown"] = resp["breakdown"]
+    if resp.get("quick_replies"):
+        out["quick_replies"] = resp["quick_replies"]
     others = []
     if role == "customer":
         # Names of other customers that appear in what we are about to send would be a leak.
@@ -74,4 +76,22 @@ def finalise(resp, role, user_id, trace, kb, question=""):
             facts["claim_no"] = m.group()
             recompute = lambda c: compute_payable(kb.rules, c)["amount"]  # noqa: E731
             facts["idv"] = resp["breakdown"]["totals"].get("idv")
-    return engine.run_output(out, role, user_id, question, kb, others, facts, recompute)
+    out = engine.run_output(out, role, user_id, question, kb, others, facts, recompute)
+    if role == "customer" and isinstance(out, dict) and out.get("answer"):
+        # Customers read plain answers: clause numbers and file names stay in `sources` (and the audit), not in the text.
+        from agents.care_agent import for_customer, not_in_policy
+        if out.get("value") == "not_found" or re.search(r"\b(the )?evidence (does not|doesn't|did not)|not (specified|mentioned|covered) in the "
+                                                        r"(evidence|documents)|data does not hold|documents and data do not hold", out["answer"], re.I):
+            domain = re.search(r"\b(cover\w*|claim\w*|polic\w*|insur\w*|premium|deductible|add-?on|depreciation|ncb|bonus|"
+                               r"garage|repair|survey\w*|tow\w*|engine|damage\w*|accident|theft|flood|refund|discount|pay\w*|"
+                               r"excess|idv|renew\w*|document\w*|exclusion\w*|zero dep|nil dep)\b", question or "", re.I)
+            if len((question or "").split()) <= 3 or not domain:
+                from agents.care_agent import _first
+                n = _first(user_id)
+                out["answer"] = (f"Sorry{', ' + n if n else ''}, I didn't quite follow that. Could you tell me a little more? "
+                                 "I can check your claims, explain what your policy covers, or help if you've had an accident.")
+                out["quick_replies"] = ["Check my claim status", "What does my policy cover?", "Accident assistance"]
+            else:
+                out["answer"], out["quick_replies"] = not_in_policy(user_id), ["Connect me to a customer executive", "Ask something else"]
+        out["answer"] = for_customer(out["answer"])
+    return out

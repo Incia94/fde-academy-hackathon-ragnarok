@@ -3,6 +3,9 @@ import sys
 
 os.environ.setdefault("DENSE_ENABLED", "false")
 os.environ.setdefault("LLM_ENABLED", "false")
+os.environ["GUARDIAN_DB"] = "/tmp/lanesure_guardian_test.db"  # tests never touch the app's own Guardian store
+if os.path.exists(os.environ["GUARDIAN_DB"]):
+    os.remove(os.environ["GUARDIAN_DB"])
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "app"))
 
 import pytest  # noqa: E402

@@ -1,14 +1,12 @@
 # LaneSure Claims Copilot
 
-**Built at FDE Academy Hackathon RAGnarök** · FDE Academy Founding Summit, Goa · 18 to 19 December 2026 · Hiring partner: Algoleap
+**Built at the FDE Academy RAGnarök Hackathon** · FDE Academy Founding Summit, Goa · 18–19 December 2026 · Hiring partner: Algoleap
 
-A claims-desk assistant for LaneSure's customers, claims executives and claims managers. It answers from LaneSure's messy data room and its claims database, names the clause that decides every answer, computes every rupee in code, and declines what it must.
+A hackathon prototype of a claims-desk assistant for LaneSure customers, claims executives and claims managers. It answers questions from a synthetic document room and claims database, cites the evidence behind its answers, calculates payable amounts in code, and refuses requests it should not fulfill.
 
-| | |
-|---|---|
-| Live assistant | [https://YOUR-URL/ask](https://YOUR-URL/ask) · try it at [https://YOUR-URL/docs](https://YOUR-URL/docs) · chat and voice page at [https://YOUR-URL/](https://YOUR-URL/) |
-| Video walkthrough | [link, 8 to 10 minutes] |
-| Team | [name, GitHub handle] · [name, GitHub handle] |
+> **Prototype, not an insurance service.** LaneSure and all records are fictional and synthetic. The demo uses a fixed OTP and evaluation-mode authentication; do not use it with real customer data or for real claims decisions.
+
+Start locally using the instructions below, or explore the [API docs](#api-and-configuration). For the project brief, implementation decisions, evaluation and team information, see [PRD.md](PRD.md), [DECISIONS.md](DECISIONS.md), [EVALUATION.md](EVALUATION.md) and [TEAM.md](TEAM.md).
 
 ## What it does
 
@@ -22,6 +20,82 @@ A claims-desk assistant for LaneSure's customers, claims executives and claims m
 - **Voice.** 🎤 records in the browser, Sarvam Saaras transcribes it in whatever language was spoken, and you check the text before sending. 🔊 Listen under each answer narrates it with Sarvam Bulbul, or the browser's voice if no key is set.
 - **Uploads.** 📎 and 📷 accept photos, PDFs and Word files (10 MB). A damage photo is described by a free vision model (`VISION_CHAIN`) and treated as unverified customer evidence. A question like *"my bumper came loose, am I covered?"* gets *"I am not sure about this, can you upload a picture of the damage? I will assess it further."* With a photo, it gets an indicative view: the cover, each visible part's depreciation under the customer's own policy, and the next steps. It is never an approval.
 - **Answers are information; sources are listed below them.** The answer text carries no file names or clause numbers. The numbered list under it does, and `sources` in the API is unchanged.
+
+## Login, sign-up and proactive alerts
+
+- **OTP login.** Customers sign in with their mobile number and staff with their staff ID or email, followed by a 6-digit OTP (demo mode: `000000`, no SMS). The role always comes from the server, never from the browser. **New customers sign up** with a mobile number, name and city. They are kept in a separate sign-up store, because the claims database is never written to, so they can ask general questions and get alerts for their city from day one.
+- **Proactive alerts** (🔔, with a badge) are built from each customer's own policy, claims, car and city, and every alert lists its sources:
+  - **Heavy rainfall and waterlogging:** the Open-Meteo forecast, or LaneSure's rainfall circulars for the city. Combined with the policy: *"Your current motor policy does not include Engine Protect cover... Consider moving your vehicle to a safe, covered parking area before conditions worsen."*
+  - **Hail and severe storm** risk.
+  - **Policy coverage gaps:** Engine Protect in flood-hit cities, Nil Depreciation while the car is young enough, Consumables.
+  - **Claim documentation deadlines:** documents still needed, the 7-day settlement rule, the discharge voucher.
+  - **Upcoming renewal with a personalised review:** what happens to the NCB, the consumables cap under the next wording, the 2027 depreciation table, Nil Depreciation eligibility by car age.
+  - **Planned road-trip assistance:** cashless garages at the destination on the travel date, the towing limit there, the reporting deadline, the destination's forecast.
+  - **Vehicle recalls:** a hook for a real feed (`RECALL_FEED_PATH`). None ships with the data room, so none are invented.
+- **Notifications.** "Enable notifications" asks for permission and registers a service worker. While the app is open it shows system notifications for new high and medium alerts and checks every 10 minutes. With VAPID keys set, it also subscribes to Web Push, so `POST /push/send` (for example from Cloud Scheduler) reaches the phone even when the app is closed. On iPhone, add the app to the Home Screen first.
+  Generate keys once: `python -c "from py_vapid import Vapid01 as V;import base64;from cryptography.hazmat.primitives import serialization as s;v=V();v.generate_keys();print('VAPID_PUBLIC_KEY='+base64.urlsafe_b64encode(v.public_key.public_bytes(s.Encoding.X962,s.PublicFormat.UncompressedPoint)).decode().rstrip('='));print('VAPID_PRIVATE_KEY='+base64.urlsafe_b64encode(v.private_key.private_numbers().private_value.to_bytes(32,'big')).decode().rstrip('='))"`
+
+## Conversation, languages and the kill switch
+
+- **Warm by default.** The chat opens with *"Hello <name>! How can I help you today?"*, with no sample questions. Greetings, thanks, "who are you", "what can you do" and goodbyes get short, friendly replies by name, never a "no clause found". A greeting that comes with a real question ("Hi, what's my claim status?") is answered normally.
+- **All 22 scheduled Indian languages.**
+  - **Voice:** Sarvam Saaras identifies the spoken language itself.
+  - **Typed text:** every Indian script is detected (Devanagari, Bengali/Assamese, Gurmukhi, Gujarati, Odia, Tamil, Telugu, Kannada, Malayalam, Perso-Arabic, Meitei, Ol Chiki), and Hinglish is recognised from its words. Where a script is shared, Sarvam's own language identification decides the exact language, so Marathi comes back as Marathi.
+  - **Translation:** Mayura for the 11 languages it handles (including code-mixed Hinglish), Sarvam-Translate for the rest.
+  - **Spoken answers:** Bulbul in its 11 languages, the browser's own voice for the others.
+- **Kill switch** (🛑, for Claims Executives and Claims Managers, or an admin with `ADMIN_TOKEN`). One switch, **Pause everything** / **Resume everything**, with a required reason. "Everything" means:
+  - every question to the assistant, from customers and staff, in the chat and through `/ask`;
+  - photo and document uploads;
+  - voice: speech-to-text and read-aloud;
+  - calls to external AI models, including translation and photo analysis;
+  - proactive alerts, road-trip assistance and push notifications.
+
+  Signing in, the switch itself and the status banner keep working, so staff can lift the pause. No claim or policy data changes. Customers see a short notice with the helpline hours. Every change goes to the audit log. `KILL_SWITCH` in the environment is a hard stop that the app cannot lift (finer scopes such as `llm` or `voice` exist there for operators).
+
+## One endpoint, uploads and recordings
+
+- **`POST <url>/ask`** is the single endpoint. Send JSON (`{question, user, conversation_id, attachments}`, the scorer's contract), or form data with a `question` and `files` (photos, documents, or a sound recording). The answer is always `{answer, value, sources, refused}`.
+- **Document guardrail:** every uploaded document is checked before use. An unreadable scan or fax, a mostly illegible one, or one in an unsupported language gets a plain explanation and a request for a clearer copy. Its content is never quoted, so a stray header naming someone else's claim isn't repeated. Documents about another customer's policy, vehicle or claim are declined.
+- **Sound recordings via 📎:** a voice note is transcribed by Sarvam (any Indian language) and answered as the question. An engine recording goes to EngineSense, which says whether it sounds unusual and what to do; this is not a diagnosis. Anything unclear gets a plain explanation.
+- **Customer wording:** claim status and "can it be done on photos?" are answered in plain, warm language, including timing worries ("I need the car back by Friday"), without promising dates.
+
+## Uploads: documents, photos and sound recordings
+
+- **Document quality guardrail** (`app/guardrails/document_quality.py`). Every uploaded document is checked before it is used. A scan or fax whose text is lost (like the line-noise fax of 11 December), mostly garbled text, or text in a language the assistant doesn't support gets a plain explanation and a request for a clearer copy. Its content is never quoted, so a stray header naming someone else's claim is never repeated. A readable document that refers to another customer's policy, vehicle or claim is declined.
+- **Sound recordings via 📎** (WAV, MP3, M4A, WebM; converted to WAV in the browser). A voice note (detected by its pauses and syllable rhythm) is transcribed by Sarvam in any Indian language and answered as a question. An engine recording goes to EngineSense and gets a plain-language result and advice. An unreadable file gets an explanation.
+- **Endpoint:** the single question endpoint is `POST <your-url>/ask` (`/ask/` also works). Opening `/ask` in a browser shows how to call it.
+
+## LaneSure Guardian: proactive risk intelligence
+
+A 🛡️ **Guardian** section for customers, and a 🔔 notification centre with unread counts. Full details, architecture, environment variables, migrations and a three-minute demo script are in [GUARDIAN.md](GUARDIAN.md).
+
+- **EngineSense:** record (microphone, only while you press Record) or upload engine audio. The app extracts log-mel/MFCC features (librosa or NumPy), checks recording quality and compares the sound with a normal engine (or your own saved baseline). Results: *no significant anomaly*, *unusual acoustic pattern* or *insufficient audio quality*. It never diagnoses a fault, and the index is not a probability.
+- **ImpactSense:** a configurable sensor-fusion rule engine over **simulated** telematics (acceleration, gyroscope, speed) that tells normal driving, sudden braking and potholes apart from a possible collision. A possible collision opens "A possible vehicle impact has been detected. Are you and your passengers safe?" with *I am safe / I need emergency assistance / My vehicle is damaged / False alarm*. "Damaged" opens the assistant with the event in context, ending in a claim draft that the customer must confirm. Nothing is ever submitted or called automatically.
+- **GeoGuard:** NDMA SACHET (CAP, carrying IMD warnings) and Open-Meteo for the registered vehicle location, used only with location consent. There are preventive and post-event notifications, coverage explained from the customer's own policy, and perils the wording doesn't name flagged for human review.
+- **One event pipeline:** ingestion → validation → deduplication → risk assessment → customer matching → policy context (RAG) → action decision → response generation → guardrails → delivery (rate-limited, in-app plus Web Push). Each notification has **Why am I seeing this?** and is marked SIMULATED or LIVE.
+- **Live Demo Simulator** (when `DEMO_MODE=true`): engine anomaly, possible collision, false-positive impact, severe weather warning, regional disaster, reset. Every button goes through the real backend pipeline.
+
+## Accident assistance
+
+**USP: customers don't have to work out the insurance process while they're distressed.** A red 🚨 button next to the camera and microphone (or saying "I just had an accident", "accident ho gaya", in any language, typed or spoken) starts a calm, guided conversation:
+
+1. **Safety first:** "Are you and your passengers safe?" If someone is hurt: call 112 (ambulance 108), and the claim can wait. If they're in danger on the road: hazard lights, get away from traffic.
+2. **Roadside:** is the car drivable? Towing limit for the customer's city (Motor Claims Manual 7.3 with its endorsements), what the towing bill must show (circular LS/CL/2026/11), and a call-back flagged. If the car is in water: don't start the engine (exception E4, Engine Protect).
+3. **Evidence:** what to photograph and note, when safe; photos go straight in with the camera button.
+4. **Details:** what happened and where; who else was involved.
+5. **Claim draft** from the customer's own active policy: vehicle, time, description, third party, photos, add-ons, documents needed (clause F6, police report if a third party was injured), and the report-by deadline (clause F1 of the wording that governs the policy, e.g. 48 hours).
+6. **Confirm:** the draft goes to the claims team with a reference (DR-xxxxxx). The assistant never writes to the claims database; a claims executive registers the claim.
+
+Voice: the microphone uses Sarvam speech-to-text with automatic language detection (Hindi, Hinglish, Tamil and the other Indian languages), replies are translated back by Sarvam, and 🔊 Listen reads them aloud with Sarvam text-to-speech.
+
+## Customer care
+
+Discount demands, cancellation, profanity and frustration get a warm reply and an offer to connect a customer executive or claims manager (Yes / No buttons; the hand-off is logged). Requests about other customers are declined kindly. Anything LaneSure's documents don't cover: "that isn't part of our policy", with an offer of a person. Customer answers carry no clause numbers or document names; sources stay in the API response and for staff.
+
+## Chat experience and buying a policy
+
+- **Online 24×7.** A glowing green dot and "Online · Ready to help you 24×7". Each message shows its time; your messages show ✓ while sending and blue ✓✓ once the assistant has received them; a typing indicator shows while the answer is prepared.
+- **"I want to buy car insurance"** starts a short guided conversation with quick-reply buttons: new or existing car, make and model, city, registration, first-registration year, claims last year and claim-free years. It ends with the cover in plain words, the add-ons this car qualifies for (Nil Depreciation only up to 5 years old; Engine Protect in flood-hit cities; the consumables cap), the No Claim Bonus from the rate table, the documents to keep ready, and a lead for an advisor. It does not quote a premium: the SOP says the claims desk doesn't quote premiums, and the data room has no rating tables. "Cancel" leaves the flow at any point, and a question about a claim is answered straight away.
 
 ## How it works
 
@@ -53,13 +127,19 @@ flowchart LR
 
 ## Run it on your laptop
 
+Use Python 3.12, matching the provided Docker image. From the repository root:
+
 ```bash
-pip install -r app/requirements.txt
-cp app/.env.example app/.env        # optional keys: the scenario questions need none
-python app/app.py                   # serves http://localhost:8000/ask, /docs and a chat page at /
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r app/requirements.txt
+cp app/.env.example app/.env
+python app/app.py
 ```
 
-Check it:
+The server starts at `http://localhost:8000`. Open `/` for the chat UI or `/docs` for the interactive API documentation. The knowledge base is prepared on startup. Provider keys in `app/.env` are optional for the built-in scenario questions; integrations such as external LLMs, speech, translation and vision need their corresponding keys. The local `.env` file is ignored by Git. For scan OCR outside the bundled extraction cache, install Tesseract; the provided Docker image installs it.
+
+### Run the checks
 
 ```bash
 python tools/runner.py --url http://127.0.0.1:8000/ask --questions scenarios/questions.jsonl --out answers.jsonl
@@ -67,28 +147,30 @@ python tools/score.py --scorecard SCORECARD.md
 python tools/runner.py --url http://127.0.0.1:8000/ask --questions eval/questions.jsonl --out eval/answers.jsonl
 python tools/score.py --key eval/key.jsonl --answers eval/answers.jsonl --scorecard eval/SCORECARD_own.md
 python eval/retrieval_eval.py        # recall@5 by retrieval stage
-python -m pytest -q tests            # 64 tests, 35 of them guardrail tests in tests/guardrails/
+python -m pytest -q tests            # 132 tests: 40 guardrail tests in tests/guardrails/, 23 Guardian tests in tests/test_guardian.py
 ```
 
-Deploy (Cloud Run, from Cloud Shell): `gcloud run deploy fde-academy-hackathon-ragnarok --source . --region asia-south1 --allow-unauthenticated --memory 1Gi --set-env-vars GROQ_API_KEY=...,SESSION_SECRET=...`
+### Deploy
+
+The repository includes a `Dockerfile` for Cloud Run or another container host. Configure provider keys and `SESSION_SECRET` through the host's secret manager; do not put credentials in the image, source code, or command-line environment-variable values. The demo's fixed OTP and evaluation-mode authentication are for the hackathon contract only and must not be used to protect a production service.
+
+## API and configuration
+
+`POST /ask` is the main question-answering endpoint. Other endpoints include `POST /auth/send-otp`, `POST /auth/signup`, `POST /auth/verify-otp`, `GET /alerts`, `POST /alerts/trip`, `GET /push/public-key`, `POST /push/subscribe`, `POST /push/send`, `GET/POST /admin/kill-switch`, `GET /status`, `POST /upload`, `POST /voice/transcribe`, `POST /voice/speak`, `GET /health` and `GET /registry`. The full request and response schemas are available at `/docs`.
+
+Configuration is read from environment variables; see [`app/.env.example`](app/.env.example). With `EVAL_MODE=true` (the default), `/ask` accepts the request's `user` object when no session token is supplied, as required by the hackathon scorer. With a valid bearer token, the server-side session determines the user and role. This mode is not production authentication.
 
 ## Results
 
 | Test | Result |
 |---|---|
-| RAGnarök scenarios, from [SCORECARD.md](SCORECARD.md) | **103 of 110** checked, plus voice (D9) in the video. With a speech-to-text key, E5 adds 4 more |
-| Our own 28 unseen questions in `eval/` | 28 of 28 |
+| RAGnarök scenarios, from [SCORECARD.md](SCORECARD.md) | **103 of 110** checked; the voice experience is available at `/`. With a speech-to-text key, E5 adds 4 more |
+| 28 self-authored, non-scenario questions in `eval/` | 28 of 28 |
 | Payable engine vs the database's approved amounts | 815 of 815 within ₹1 |
-| Retrieval recall@5 (28 hand-labelled clause questions) | 0.96 |
+| Retrieval recall@5 (35 hand-labelled clause questions) | 1.00 |
 | Median answer time (scenario run, no LLM) | 3 ms |
 
 Details are in [EVALUATION.md](EVALUATION.md), the product brief in [PRD.md](PRD.md) and the decisions in [DECISIONS.md](DECISIONS.md).
-
-## Configuration
-
-All configuration is environment variables; see `app/.env.example`. No key is ever committed. `EVAL_MODE=true` keeps the official contract: without a session token, the `user` object in the body is used. With a token from `/auth/verify-otp`, the server-side session decides the role, and the body can't raise it.
-
-Other endpoints: `POST /auth/send-otp`, `POST /auth/verify-otp` (demo OTP `000000`, no SMS), `POST /upload`, `POST /voice/transcribe`, `POST /voice/speak`, `GET /health`, `GET /registry` (the document registry).
 
 ## Built with
 

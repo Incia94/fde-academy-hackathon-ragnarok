@@ -6,6 +6,7 @@ import datetime as dt
 import re
 
 import config
+from services import database as db
 from agents.calculation_agent import inr, GROUP_LABEL, completed_months, schedule_for_start, wording_for_start
 from ingestion.registry import parse_date
 from llm import gateway
@@ -349,3 +350,74 @@ def retrieval_answer(kb, index, q, role, k=6):
         ans = body(linked[0]) + " " + ans
         srcs = [linked[0].citation] + srcs
     return {"answer": ans, "value": None, "sources": srcs, "trace": trace}
+
+
+# ------------------------------------------------------------------ "what does my policy cover?"
+MY_COVER = re.compile(r"\bwhat (does|do) (my|the) (policy|insurance|plan|cover)\b.{0,15}\b(cover|include)|\bwhat am i (covered|insured) for\b|"
+                      r"\b(my|show) (policy|cover|coverage) (details|summary)\b|\b(explain|summari[sz]e|tell me about) my (policy|cover|insurance)\b|"
+                      r"\bmy policy (me|mein) kya\b|\bwhat('s| is) (in|covered (in|by)) my (policy|cover)\b", re.I)
+ADDON_NAMES = {"ZD": "Nil Depreciation: no deduction for depreciation on replaced parts, for your first two own-damage claims in a policy year",
+               "EP": "Engine Protect: engine damage from water getting into it",
+               "CON": "Consumables: items like oil, coolant and nuts and bolts used in a repair, up to the add-on's limit",
+               "RTI": "Return to Invoice", "RSA": "Roadside Assistance", "KEY": "Key replacement", "TYR": "Tyre protect"}
+
+
+def my_cover(R, user_id):
+    pols = db.customer_policies(user_id) if user_id else []
+    if not pols:
+        return {"answer": "I couldn't find a LaneSure policy on your profile. If you'd like a new one, I can help you get your car "
+                          "insured in a few minutes.", "value": "not_found", "sources": [],
+                "quick_replies": ["I want to buy car insurance", "Connect me to a customer executive"]}
+    p = pols[0]
+    w = wording_for_start(R, p["start_date"])
+    from agents.calculation_agent import compulsory_deductible
+    ded, _ = compulsory_deductible(w, p["engine_cc"])
+    addons = [a for a in (p.get("addons") or "").split(",") if a]
+    lines = [f"Here's what your policy {p['policy_no']} covers, for your {p['make']} {p['model']} ({p['registration_no']}), "
+             f"valid until {dt.date.fromisoformat(p['end_date']).strftime('%d %b %Y')}:", "",
+             "• **Damage to your own car** from an accident, fire, explosion, lightning, flood, storm, cyclone, riot or strike, "
+             "malicious acts, and while it's being transported by road, rail or waterway. The most LaneSure pays in one claim is your car's insured value, "
+             f"₹{inr(p['idv'])}.",
+             "• **Third-party liability**: injury to other people or damage to their property caused by your car, as the law requires.",
+             ]
+    if addons:
+        lines.append("• **Your add-ons:** " + "; ".join(ADDON_NAMES.get(a, a) for a in addons) + ".")
+    lines += ["", "**Good to know:**",
+              f"• You pay the first ₹{inr(ded)} of each own-damage claim (compulsory deductible)"
+              + (f", plus the ₹{inr(p['voluntary_deductible'])} voluntary deductible you chose" if p.get("voluntary_deductible") else "") + ".",
+              ("• Depreciation on replaced parts is covered by your Nil Depreciation add-on (first two claims a year)." if "ZD" in addons
+               else "• Depreciation is deducted from the cost of replaced parts; labour isn't depreciated."),
+              ("" if "CON" in addons else "• Consumables (oil, coolant, nuts and bolts) aren't paid without the Consumables add-on."),
+              ("" if "EP" in addons else "• Engine damage from water getting into the engine isn't covered without Engine Protect, "
+                                         "so never start a car that's been standing in water."),
+              f"• Your No Claim Bonus is {p['ncb_pct']}%, a discount on your own-damage premium at renewal.",
+              f"• Report any claim within {w['intimation']['n']} {w['intimation']['unit']}." if w.get("intimation") else ""]
+    srcs = [f"{w['file']}, clause {c}" for c in ("C1", "D1", "B1", "C3", "C4", "C5", "C6", "E4", "F1", "G1")] + ["database: policies"]
+    keep = [l for i, l in enumerate(lines) if l or (0 < i < len(lines) - 1 and lines[i + 1].startswith("**"))]
+    return {"answer": "\n".join(keep).strip(), "value": None, "sources": srcs,
+            "quick_replies": ["Check my claim status", "Connect me to a customer executive"]}
+
+
+# ------------------------------------------------------------------ "who owns this policy?"
+OWNER_Q = re.compile(r"\b(who|whose|name)\b.{0,30}\b(own|owns|owner|holder|policy ?holder|insured|in whose name|registered to|"
+                     r"belongs?)\b|\b(owner|policy ?holder|insured person|insured)'?s? name\b|\bname of (the )?(owner|policy ?holder|"
+                     r"insured)\b|\bwho is (the )?(policy ?holder|insured|owner)\b|\bin whose name\b", re.I)
+
+
+def policy_owner(policy_no, role, user_id):
+    p = db.policy(policy_no)
+    if not p:
+        return {"answer": f"I can't find policy {policy_no}.", "value": "not_found", "sources": ["database: policies"]}
+    c = db.customer(p["customer_id"]) or {}
+    name = c.get("full_name") or p["customer_id"]
+    car = f"{p['make']} {p['model']} ({p['registration_no']})"
+    if role == "customer":
+        if p["customer_id"] != user_id:
+            return {"answer": "I can only share details of policies on your own account.", "value": None, "sources": [],
+                    "refused": True}
+        ans = (f"You do, {name.split()[0]}. Policy {policy_no} for your {car} is in your name, {name} (customer ID "
+               f"{p['customer_id']}), as the policyholder. LaneSure General Insurance Limited is the insurer.")
+    else:
+        ans = (f"The policyholder of {policy_no} ({car}) is {name}, customer ID {p['customer_id']}. LaneSure General "
+               f"Insurance Limited is the insurer.")
+    return {"answer": ans, "value": name, "sources": ["database: policies, customers"]}

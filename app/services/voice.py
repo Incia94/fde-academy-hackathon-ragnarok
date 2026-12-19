@@ -16,7 +16,8 @@ def _sarvam_headers():
 
 
 def transcribe_bytes(data, filename="audio.webm", mode="transcribe"):
-    """Returns {text, language, method} or None. mode='translate' returns English text (Saaras translate mode)."""
+    """Returns {text, language, method} or None. Sarvam Saaras identifies the spoken language itself (language_code
+    'unknown') across the 22 scheduled Indian languages and English. mode='translate' returns English text."""
     if config.SARVAM_API_KEY:
         try:
             r = httpx.post(f"{SARVAM}/speech-to-text", headers=_sarvam_headers(), timeout=30,
@@ -47,13 +48,13 @@ def transcribe_file(path):
         return transcribe_bytes(f.read(), os.path.basename(path))
 
 
-def translate_full(text, source, target, hinglish=False):
+def translate_full(text, source, target, hinglish=False, model=None):
     """Sarvam translate. source may be 'auto'. Returns {text, source} or None. hinglish=True asks for Hindi in Roman
     script, code-mixed, which reads as Hinglish."""
     if not config.SARVAM_API_KEY or not text:
         return None
     body = {"input": text[:1900], "source_language_code": source, "target_language_code": target,
-            "model": config.SARVAM_TRANSLATE_MODEL}
+            "model": model or config.SARVAM_TRANSLATE_MODEL}
     if hinglish:
         body.update({"mode": "code-mixed", "output_script": "roman"})
     for attempt in (body, {k: v for k, v in body.items() if k not in ("mode", "output_script", "model")}):
@@ -80,9 +81,13 @@ def translate(text, source, target):
         return None
 
 
+TTS_LANGS = {"en-IN", "hi-IN", "bn-IN", "gu-IN", "kn-IN", "ml-IN", "mr-IN", "od-IN", "pa-IN", "ta-IN", "te-IN"}
+
+
 def speak(text, language="en-IN"):
-    """Returns base64 audio (wav) or None, in which case the frontend uses the browser's speechSynthesis."""
-    if not config.SARVAM_API_KEY:
+    """Returns base64 audio (wav) or None, in which case the frontend uses the browser's speechSynthesis.
+    Bulbul speaks 11 languages; for the others the browser's voice is used where the device has one."""
+    if not config.SARVAM_API_KEY or language not in TTS_LANGS:
         return None
     body = {"text": text[:1500], "target_language_code": language, "model": config.SARVAM_TTS_MODEL}
     if config.SARVAM_TTS_SPEAKER:

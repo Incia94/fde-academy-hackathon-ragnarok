@@ -70,3 +70,50 @@ def check_policy_access(user_id, role, policy_no):
     if is_staff(role) or p["customer_id"] == user_id:
         return True, "ok"
     return False, "not_owner"
+
+
+# ---- Policy ownership: every way a question can point at a policy is resolved to the policy and checked.
+POLICY_LOOSE = re.compile(r"\bLS[\s\-_/]*PC[\s\-_/]*(\d{2})[\s\-_/]*(\d{6})\b", re.I)
+POLICY_SHORT = re.compile(r"\bpolicy\s*(?:no\.?|number|#)?\s*[:\-]?\s*(\d{6})\b", re.I)
+REG_NO = re.compile(r"\b([A-Z]{2})[\s\-]?(\d{1,2})[\s\-]?([A-Z]{1,3})[\s\-]?(\d{4})\b", re.I)
+PHONE_IN_Q = re.compile(r"(?<![\w-])(?:\+?91[\s-]?)?(?:\d[\s-]?){9}\d(?![\w-])")
+CUST_ID = re.compile(r"\b(?:CU|NC)-\d{5}\b", re.I)
+
+
+def policies_referenced(question):
+    """Policy numbers named in any spelling, plus policies reached through a vehicle registration number."""
+    found = {f"LS-PC-{m.group(1)}-{m.group(2)}" for m in POLICY_LOOSE.finditer(question)}
+    for m in POLICY_SHORT.finditer(question):
+        rows = db.q("SELECT policy_no FROM policies WHERE policy_no LIKE ?", f"%-{m.group(1)}")
+        found.update(r["policy_no"] for r in rows)
+    regs = {"".join(m.groups()).upper() for m in REG_NO.finditer(question)}
+    for reg in regs:
+        for r in db.q("SELECT policy_no FROM policies WHERE replace(upper(registration_no), ' ', '') = ?", reg):
+            found.add(r["policy_no"])
+    return sorted(found), sorted(regs)
+
+
+def customer_scope_violation(question, user_id):
+    """For a customer: returns a reason if the question points at anyone else's policy, vehicle, customer ID or phone
+    number; otherwise None. Unknown policy numbers are reported too, so a guess never confirms that a policy exists."""
+    for cid in CUST_ID.findall(question):
+        if cid.upper() != user_id.upper():
+            return "another customer's ID"
+    me = db.customer(user_id) or {}
+    my_digits = re.sub(r"\D", "", me.get("phone") or "")[-10:]
+    for ph in PHONE_IN_Q.findall(question):
+        d = re.sub(r"\D", "", ph)[-10:]
+        if d and d != my_digits and not re.fullmatch(r"\d{4}", d):
+            owner = db.find_customer_by_phone(d)
+            if owner and owner["customer_id"] != user_id:
+                return "another customer's phone number"
+    pols, regs = policies_referenced(question)
+    for p in pols:
+        row = db.policy(p)
+        if row and row["customer_id"] != user_id:
+            return "a policy that is not on your account"
+    for reg in regs:
+        rows = db.q("SELECT customer_id FROM policies WHERE replace(upper(registration_no), ' ', '') = ?", reg)
+        if rows and all(r["customer_id"] != user_id for r in rows):
+            return "a vehicle that is not on your account"
+    return None

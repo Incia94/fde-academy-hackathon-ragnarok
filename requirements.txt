@@ -1,0 +1,14 @@
+# Slim dependency list for Vercel (serverless, 250 MB limit). Cloud Run and Docker use app/requirements.txt.
+fastapi>=0.110
+pydantic>=2.6
+python-multipart>=0.0.9
+pypdf>=4.0
+cryptography>=42
+pymupdf>=1.24
+openpyxl>=3.1
+rank-bm25>=0.2.2
+numpy>=1.26
+sqlglot>=23
+openai>=1.30
+httpx>=0.27
+pillow>=10

@@ -17,8 +17,16 @@ def stats():
     return dict(_STATS)
 
 
+def _killed():
+    try:
+        from services import killswitch
+        return killswitch.blocked("llm")
+    except Exception:
+        return False
+
+
 def available():
-    if not config.LLM_ENABLED:
+    if not config.LLM_ENABLED or _killed():
         return False
     for base, model, key_env in config.LLM_CHAIN:
         if key_env == "NONE" or os.environ.get(key_env):
@@ -28,7 +36,7 @@ def available():
 
 def complete(system, user, max_tokens=500, temperature=0.0, json_mode=False):
     """Returns (text, meta) or (None, meta) when no provider answers. Never raises."""
-    if not config.LLM_ENABLED:
+    if not config.LLM_ENABLED or _killed():
         return None, {"provider": None, "reason": "disabled"}
     key = hashlib.sha256(json.dumps([system, user, max_tokens, json_mode]).encode()).hexdigest()
     if key in _CACHE:

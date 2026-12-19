@@ -1,6 +1,8 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#101010"><link rel="manifest" href="/manifest.webmanifest"><link rel="icon" href="/icon.svg">
 <title>LaneSure AI - Your Motor Insurance Buddy</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
 :root{--lime:#C6F432;--ink:#101010;--grey:#F4F4F4;--line:#e7e7e7}
 *{box-sizing:border-box}html,body{height:100%}
@@ -18,7 +20,10 @@ main{flex:1;display:flex;flex-direction:column;height:100vh}
 .bot{border:1px solid var(--line);padding:14px 16px;border-radius:16px 16px 16px 4px;max-width:92%}
 .bot.refused{border-color:#f0c36d;background:#fffaf0}
 .val{font-size:24px;font-weight:800;letter-spacing:-.01em;margin-bottom:2px}
-.ans{white-space:pre-wrap}
+.ans{white-space:normal;line-height:1.55}.ans p{margin:0 0 8px}.ans p:last-child{margin-bottom:0}
+.ans ul.bl{margin:2px 0 10px;padding-left:20px}.ans ul.bl li{margin:3px 0}.ans .gl{list-style:none;padding-left:0}
+.ans .gl li{display:flex;justify-content:space-between;gap:10px;border-bottom:1px solid var(--line);padding:6px 2px;margin:0}
+.ans .gl li span.r{white-space:nowrap;color:#555;font-size:13px}
 .cites{margin-top:12px;padding-top:10px;border-top:1px dashed var(--line);font-size:12.5px;color:#555}
 .cites b{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:#888}
 .cites ol{margin:4px 0 0;padding-left:18px}
@@ -40,36 +45,318 @@ details{font-size:12px;color:#555}details pre{white-space:pre-wrap;background:va
 .hint{font-size:11.5px;color:#888;margin-top:6px}
 .typing{color:#888;font-size:13px}
 @keyframes pulse{50%{opacity:.6}}
-@media(max-width:760px){aside{display:none}}
+.topbar{display:none}
+.scrim{display:none}
+main{height:100dvh}
+@media(max-width:760px){
+  body{display:block}
+  aside{position:fixed;inset:0 auto 0 0;width:82vw;max-width:300px;z-index:20;transform:translateX(-105%);transition:transform .22s ease;padding-top:calc(22px + env(safe-area-inset-top))}
+  body.menu aside{transform:none}
+  body.menu .scrim{display:block;position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:15}
+  .topbar{display:flex;align-items:center;gap:10px;background:var(--ink);color:#fff;padding:calc(10px + env(safe-area-inset-top)) 14px 10px;position:sticky;top:0;z-index:5}
+  .topbar b{color:var(--lime)}.topbar .t{flex:1;font-weight:700;font-size:16px;line-height:1.2}
+  .topbar .t small{display:block;font-weight:400;font-size:11.5px;opacity:.7}
+  .topbar button{background:none;border:0;color:#fff;font-size:22px;padding:4px 6px;cursor:pointer}
+  main{height:calc(100dvh - 56px - env(safe-area-inset-top))}
+  #log{padding:16px 12px 8px}
+  .me{max-width:88%}.bot{max-width:100%;padding:12px 13px}
+  .val{font-size:22px}
+  .empty h2{font-size:20px}.sugs{justify-content:center}
+  .chip{font-size:13px}
+  .composer{padding:8px 10px calc(10px + env(safe-area-inset-bottom))}
+  .row{gap:4px}
+  .ib{width:34px;height:40px;font-size:15px;border-radius:10px}
+  .send{height:40px;padding:0 14px}
+  .row textarea{font-size:16px;min-height:40px;padding:9px 11px;border-radius:12px}
+  #camVideo{max-width:96vw}
+}
+.profile{background:#1b1b1b;border-radius:12px;padding:12px}.profile .n{font-weight:700}.profile .r{font-size:12px;opacity:.7;text-transform:capitalize}
+.side-btn{width:100%;text-align:left;background:#1b1b1b;color:#fff;border:1px solid #2a2a2a;border-radius:10px;padding:10px 12px;cursor:pointer;font:inherit;display:flex;justify-content:space-between;align-items:center}
+.badge{background:var(--lime);color:var(--ink);border-radius:999px;font-size:11px;font-weight:800;padding:1px 7px;min-width:20px;text-align:center}
+.badge:empty{display:none}
+.overlay{position:fixed;inset:0;background:var(--ink);z-index:40;display:flex;align-items:center;justify-content:center;padding:20px}
+.card{background:#fff;border-radius:20px;padding:26px;width:100%;max-width:400px}
+.card h2{margin:0 0 2px;font-size:22px}.card h2 b{color:#6d8a00}.card .sub{color:#666;margin:0 0 18px;font-size:14px}
+.card label{display:block;font-size:12.5px;color:#555;margin:12px 0 4px}
+.card input{width:100%;padding:12px;border:1px solid #ddd;border-radius:12px;font:inherit;font-size:16px}
+.card .send{width:100%;margin-top:16px}
+.demo{background:#f7fbe6;border:1px dashed #b6d33a;border-radius:10px;padding:8px 10px;font-size:12.5px;margin-top:12px}
+.err{color:#b42318;font-size:13px;margin-top:8px;min-height:1em}
+.quick{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.drawer{position:fixed;top:0;right:0;bottom:0;width:min(420px,100vw);background:#fff;z-index:36;box-shadow:-8px 0 30px rgba(0,0,0,.15);transform:translateX(105%);transition:transform .22s ease;display:flex;flex-direction:column}
+body.alerts .drawer{transform:none}
+.drawer header{display:flex;align-items:center;justify-content:space-between;padding:calc(14px + env(safe-area-inset-top)) 16px 12px;border-bottom:1px solid var(--line)}
+.drawer header h3{margin:0;font-size:17px}.drawer .body{overflow:auto;padding:12px 14px 20px;flex:1}
+.al{border:1px solid var(--line);border-left:5px solid #c5c5c5;border-radius:12px;padding:12px;margin-bottom:10px}
+.al.high{border-left-color:#e5484d}.al.medium{border-left-color:#f5a524}.al.low{border-left-color:var(--lime)}
+.al .t{font-weight:700;margin-bottom:4px}.al .s{font-size:11.5px;color:#888;margin-top:6px}
+.notif{background:var(--grey);border-radius:12px;padding:10px 12px;font-size:13px;margin-bottom:12px}
+.trip{display:flex;gap:6px;margin:8px 0 14px}.trip input{flex:1;padding:9px;border:1px solid #ddd;border-radius:10px;font:inherit;font-size:16px}
+.banner{background:#fff4e5;border:1px solid #f5a524;color:#7a4b00;border-radius:12px;padding:10px 12px;font-size:13.5px;margin-bottom:6px}
+.ks label.opt{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-bottom:1px solid var(--line);font-size:14px;color:var(--ink);margin:0}
+.ks label.opt input{width:auto;margin-top:3px}.ks small{display:block;color:#777;font-size:12px}
+.danger{background:#e5484d;color:#fff}
+.online{display:flex;align-items:center;gap:8px;font-size:12.5px;color:#d9f99d}
+.dot{width:9px;height:9px;border-radius:50%;background:#22c55e;box-shadow:0 0 0 0 rgba(34,197,94,.7);animation:glow 1.8s infinite;flex-shrink:0}
+@keyframes glow{0%{box-shadow:0 0 0 0 rgba(34,197,94,.75)}70%{box-shadow:0 0 0 9px rgba(34,197,94,0)}100%{box-shadow:0 0 0 0 rgba(34,197,94,0)}}
+.meta{font-size:11px;color:#8a8a8a;margin-top:5px;display:flex;gap:4px;align-items:center;justify-content:flex-end}
+.bot .meta{justify-content:flex-start}
+.ticks{font-size:12px;letter-spacing:-3px;color:#9aa0a6}.ticks.read{color:#34b7f1}
+.typing-bubble{align-self:flex-start;border:1px solid var(--line);border-radius:16px 16px 16px 4px;padding:12px 16px;display:flex;gap:5px;align-items:center}
+.typing-bubble span{width:7px;height:7px;border-radius:50%;background:#9a9a9a;animation:bounce 1.2s infinite}
+.typing-bubble span:nth-child(2){animation-delay:.15s}.typing-bubble span:nth-child(3){animation-delay:.3s}
+@keyframes bounce{0%,60%,100%{transform:translateY(0);opacity:.5}30%{transform:translateY(-6px);opacity:1}}
+.ib.sosb{background:#fde8e8}
+.ib.sosb:hover{background:#e5484d}
+.chip.sos{background:#e5484d;color:#fff;border-color:#e5484d;font-weight:600}
+.chip.sos:hover{background:#c93338}
+.qr{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.qr button{background:#fff;border:1.5px solid var(--ink);border-radius:999px;padding:7px 14px;font:inherit;font-size:13.5px;cursor:pointer}
+.qr button:hover{background:var(--lime);border-color:var(--lime)}
+
+/* ---------- LaneSure Guardian */
+.gtag{background:var(--lime);color:var(--ink);font-size:10px;font-weight:800;border-radius:6px;padding:1px 6px}
+#guardian{position:fixed;inset:0;background:#fafafa;z-index:35;overflow:auto;display:none}
+body.guard #guardian{display:block}
+.gwrap{max-width:1120px;margin:0 auto;padding:calc(18px + env(safe-area-inset-top)) 18px 40px}
+.ghead{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:6px}
+.ghead h2{margin:0;font-size:24px}.ghead h2 b{color:#6d8a00}
+.gsub{color:#666;font-size:14px;margin:0 0 14px}
+.consents{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}
+.tog{display:flex;align-items:center;gap:8px;background:#fff;border:1px solid var(--line);border-radius:999px;padding:7px 12px;font-size:13px;cursor:pointer}
+.tog input{accent-color:#6d8a00;width:16px;height:16px}
+.ggrid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+@media(max-width:980px){.ggrid{grid-template-columns:1fr}}
+.gcard{background:#fff;border:1px solid var(--line);border-radius:18px;padding:16px;display:flex;flex-direction:column;gap:10px}
+.gcard h3{margin:0;font-size:17px;display:flex;align-items:center;gap:8px}.gcard .d{color:#666;font-size:13px;margin:0}
+.gbtns{display:flex;flex-wrap:wrap;gap:6px}
+.gb{border:1.5px solid var(--ink);background:#fff;border-radius:999px;padding:7px 12px;font:inherit;font-size:13px;cursor:pointer}
+.gb.p{background:var(--ink);color:#fff}.gb.l{background:var(--lime);border-color:var(--lime)}.gb:disabled{opacity:.45;cursor:default}
+.gb.rec{background:#e5484d;border-color:#e5484d;color:#fff}
+canvas.wave{width:100%;height:80px;background:var(--grey);border-radius:12px}
+.res{border-radius:12px;padding:10px 12px;font-size:13.5px;background:var(--grey)}
+.res.anomaly{background:#fff1f0;border:1px solid #f3b3b0}.res.normal{background:#f3fbe0;border:1px solid #cfe98a}.res.insufficient{background:#fff8e6;border:1px solid #f5d38a}
+.res b{display:block;font-size:14.5px;margin-bottom:3px}
+.bar{height:6px;border-radius:4px;background:#e6e6e6;overflow:hidden;margin:2px 0 6px}.bar i{display:block;height:100%;background:var(--ink)}
+.simtag{display:inline-block;font-size:10.5px;font-weight:800;letter-spacing:.04em;border-radius:6px;padding:2px 7px;background:#fff4e5;color:#8a5300;border:1px solid #f5c26b}
+.livetag{display:inline-block;font-size:10.5px;font-weight:800;letter-spacing:.04em;border-radius:6px;padding:2px 7px;background:#e8f8ee;color:#137333;border:1px solid #9bd8b0}
+.demo-panel{margin-top:16px;background:var(--ink);color:#fff;border-radius:18px;padding:16px}
+.demo-panel h3{margin:0 0 4px;font-size:16px;color:var(--lime)}.demo-panel p{margin:0 0 10px;font-size:12.5px;opacity:.75}
+.demo-panel .gb{background:#1b1b1b;color:#fff;border-color:#333}.demo-panel .gb:hover{border-color:var(--lime)}
+.stages{display:flex;flex-wrap:wrap;gap:4px;margin-top:10px;font-size:11px}.stages span{background:#1f1f1f;border:1px solid #333;border-radius:6px;padding:2px 6px}
+.stages span.ok{border-color:#6d8a00;color:#d9f99d}.stages span.no{border-color:#a33;color:#ffb4b4}
+.gn{border:1px solid var(--line);border-left:5px solid #c5c5c5;border-radius:12px;padding:12px;margin-bottom:10px;background:#fff;cursor:pointer;position:relative}
+.gn.high{border-left-color:#e5484d}.gn.moderate{border-left-color:#f5a524}.gn.low{border-left-color:var(--lime)}.gn.informational{border-left-color:#9aa0a6}
+.gn.unread::after{content:'';position:absolute;top:12px;right:12px;width:9px;height:9px;border-radius:50%;background:#34b7f1}
+.gn .t{font-weight:700;padding-right:16px}.gn .m{font-size:11.5px;color:#777;margin:4px 0;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.sev{font-size:10.5px;font-weight:800;text-transform:uppercase;border-radius:6px;padding:1px 6px;background:#eee}
+.sev.high{background:#fde8e8;color:#b42318}.sev.moderate{background:#fff1db;color:#8a5300}.sev.low{background:#f1f9dc;color:#4d6400}
+.gn .rec{font-size:12.5px;margin-top:6px}.gn details{margin-top:6px;font-size:12.5px}.gn details ul{margin:4px 0 4px 16px;padding:0}
+.gn .acts{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.gn .msg{font-size:13px;background:var(--grey);border-radius:10px;padding:8px 10px;margin-top:8px}
+#impactModal .card{max-width:440px;border-top:6px solid #e5484d}
+#impactModal .gb{width:100%;padding:12px;font-size:15px;margin-top:8px}
+.ctxbar{align-self:stretch;background:#f3fbe0;border:1px solid #cfe98a;border-radius:12px;padding:8px 12px;font-size:13px}
+
+/* ================= visual refresh ================= */
+:root{--canvas:#f6f7f4;--muted:#6b6f68;--shadow:0 1px 2px rgba(16,16,16,.04),0 6px 24px rgba(16,16,16,.06)}
+body{font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased;background:var(--canvas)}
+aside{width:272px;padding:20px 16px;gap:10px;background:#0d0d0d;border-right:1px solid #1d1d1d}
+.brand{display:flex;gap:11px;align-items:center;margin-bottom:6px}
+.brand h1{font-size:18px;margin:0;letter-spacing:-.01em}.brand h1 b{color:var(--lime)}.brand .tag{font-size:12px;opacity:.6}
+.logo{width:38px;height:38px;border-radius:12px;background:var(--lime);color:var(--ink);display:grid;place-items:center;font-weight:900;font-size:20px;flex-shrink:0;box-shadow:0 0 0 4px rgba(198,244,50,.12)}
+.online{padding:6px 2px}
+.profile{display:flex;gap:10px;align-items:center;background:#171717;border:1px solid #232323;border-radius:14px;padding:10px 12px}
+.av{width:34px;height:34px;border-radius:50%;background:linear-gradient(135deg,var(--lime),#8fd400);color:var(--ink);display:grid;place-items:center;font-weight:800;font-size:13px;flex-shrink:0}
+.navlabel{font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;opacity:.4;margin:8px 4px 0}
+.side-btn{background:transparent;border:1px solid transparent;border-radius:12px;padding:10px 12px;transition:background .15s,border-color .15s}
+.side-btn:hover{background:#181818;border-color:#262626}
+.new{border-radius:12px;padding:11px;margin-top:4px;transition:transform .1s,filter .15s}.new:hover{filter:brightness(1.05)}.new:active{transform:scale(.98)}
+.trust{margin-top:auto;font-size:11.5px;opacity:.55;display:flex;flex-direction:column;gap:6px;padding:0 4px 6px}
+.side-btn.out{border-color:#262626}
+main{background:var(--canvas)}
+.mhead{display:flex;justify-content:space-between;align-items:center;padding:14px max(20px,calc((100% - 860px)/2));border-bottom:1px solid #ecece8;background:rgba(255,255,255,.75);backdrop-filter:blur(10px)}
+.mhead .mt{font-weight:700;font-size:15.5px;letter-spacing:-.01em}.mhead .ms{display:flex;gap:7px;align-items:center;font-size:12px;color:var(--muted)}
+.mh-r{display:flex;gap:8px;align-items:center}
+.pill{font-size:12px;background:#fff;border:1px solid #e6e6e1;border-radius:999px;padding:5px 11px;color:#333;white-space:nowrap}
+.pill.btn{cursor:pointer;font:inherit;font-size:12.5px;font-weight:600;background:var(--ink);color:#fff;border-color:var(--ink)}
+#log{padding-top:24px;gap:14px}
+.bot{background:#fff;border:1px solid #ecece8;box-shadow:var(--shadow);border-radius:18px 18px 18px 6px;padding:14px 16px;position:relative;margin-left:42px;max-width:min(88%,760px)}
+.bot::before{content:'L';position:absolute;left:-42px;top:2px;width:30px;height:30px;border-radius:10px;background:var(--ink);color:var(--lime);display:grid;place-items:center;font-weight:900;font-size:14px}
+.bot.greet{font-size:16.5px;font-weight:600}
+.me{background:var(--ink);color:#fff;border-radius:18px 18px 6px 18px;padding:11px 15px;box-shadow:var(--shadow)}
+.me .meta{color:#a5a5a5}.me .ticks{color:#8d8d8d}.me .ticks.read{color:#5cc8ff}
+.typing-bubble{margin-left:42px;background:#fff;box-shadow:var(--shadow)}
+.qr button{border-width:1px;border-color:#d8d8d2;background:#fff;transition:all .15s}.qr button:hover{background:var(--lime);border-color:var(--lime)}
+.chip{background:#f1f1ee}
+.composer{border-top:0;background:transparent;padding-top:6px}
+.row.box{background:#fff;border:1px solid #e3e3de;border-radius:20px;padding:8px;box-shadow:0 8px 30px rgba(16,16,16,.08);align-items:center;gap:6px}
+.row.box textarea{border:0;outline:none;min-height:40px;padding:10px 6px;font-size:15px;background:transparent}
+.row.box .ib{width:40px;height:40px;border-radius:12px;background:#f3f3f0;transition:background .15s}.row.box .ib:hover{background:#e9e9e4}
+.row.box .send{height:40px;border-radius:12px;padding:0 18px;transition:filter .15s}.row.box .send:hover{filter:brightness(1.05)}
+.disc{font-size:11px;color:#9a9a94;text-align:center;margin-top:8px}
+.overlay#login{background:#0d0d0d;gap:48px;flex-wrap:wrap}
+.lhero{color:#fff;max-width:460px}
+.lhero .brand.big .logo{width:46px;height:46px;font-size:24px}.lhero .brand.big h1{font-size:22px}
+.lh{font-size:38px;line-height:1.15;letter-spacing:-.02em;margin:28px 0 22px}.lh span{color:var(--lime)}
+.lpts{list-style:none;padding:0;margin:0;display:grid;gap:14px}
+.lpts li{display:flex;flex-direction:column;padding-left:16px;border-left:2px solid #2a2a2a}.lpts b{font-size:14.5px}.lpts span{font-size:13px;opacity:.6}
+#login .card{box-shadow:0 30px 80px rgba(0,0,0,.45);border-radius:24px;padding:30px}
+@media(max-width:980px){.overlay#login{flex-direction:column;gap:18px}.lhero{width:100%;max-width:400px}.lhero .lh,.lhero .lpts{display:none}}
+@media(max-width:760px){
+  .mhead{display:none}
+  .bot{margin-left:0;max-width:100%}.bot::before{display:none}.typing-bubble{margin-left:0}
+  .row.box{border-radius:18px;padding:6px}.row.box .ib{width:34px;height:36px}
+  .disc{display:none}
+}
 </style></head><body>
+<div class="topbar"><button onclick="document.body.classList.add('menu')" aria-label="Menu">☰</button>
+  <div class="t">LaneSure <b>AI</b><small style="display:flex;align-items:center;gap:5px;white-space:nowrap;font-size:10.5px"><span class="dot" style="width:7px;height:7px"></span>Online · Ready to help you 24×7</small></div>
+  <button onclick="openGuardian()" aria-label="Guardian" id="guardTop" style="font-size:19px">🛡️</button><button onclick="openAlerts()" aria-label="Notifications" style="position:relative">🔔<span class="badge" id="badgeTop" style="position:absolute;top:-2px;right:-6px;font-size:10px"></span></button>
+  <button onclick="newChat()" aria-label="New conversation">＋</button></div>
+<div class="scrim" onclick="document.body.classList.remove('menu')"></div>
 <aside>
-  <h1>LaneSure <b>AI</b></h1><div style="font-size:13px;opacity:.75;margin-top:-8px">Your Motor Insurance Buddy</div>
-  <div><label>Signed in as (demo)</label>
-    <select id="who">
-      <option value="CU-11971|customer">Customer · CU-11971</option>
-      <option value="CU-12225|customer">Customer · CU-12225</option>
-      <option value="CU-10006|customer">Customer · CU-10006 (Karan Bose)</option>
-      <option value="ST-003|claims_executive">Claims Executive · ST-003</option>
-      <option value="ST-031|claims_manager">Claims Manager · ST-031</option>
-    </select></div>
-  <button class="new" onclick="newChat()">+ New conversation</button>
+  <div class="brand"><span class="logo">L</span><div><h1>LaneSure <b>AI</b></h1><div class="tag">Your Motor Insurance Buddy</div></div></div>
+  <div class="online" title="We are online"><span class="dot"></span>Online · Ready to help you 24×7</div>
+  <div class="profile"><span class="av" id="pav">·</span><div><div class="n" id="pname">-</div><div class="r" id="prole">-</div></div></div>
+  <div class="navlabel">Menu</div>
+  <button class="side-btn" id="guardBtn" onclick="openGuardian()">🛡️ Guardian <span class="gtag">NEW</span></button>
+  <button class="side-btn" id="bellSide" onclick="openAlerts()">🔔 Notifications <span class="badge" id="badgeSide"></span></button>
+  <button class="side-btn" id="ksBtn" style="display:none" onclick="openKill()">🛑 Kill switch <span class="badge" id="ksBadge"></span></button>
+  <button class="new" onclick="newChat();document.body.classList.remove('menu')">+ New conversation</button>
+  <div class="trust"><div>🔒 OTP sign-in · your data stays private</div><div>📄 Answers grounded in your policy documents</div><div>🌐 Type or speak in any Indian language</div></div>
+  <button class="side-btn out" onclick="signOut()">Sign out</button>
 </aside>
 <main>
+  <header class="mhead"><div><div class="mt">Motor Insurance Assistant</div><div class="ms"><span class="dot"></span>Online · Ready to help you 24×7</div></div>
+    <div class="mh-r"><span class="pill">🔒 Secure</span><span class="pill">📄 Policy-grounded</span><button class="pill btn" onclick="newChat()">＋ New chat</button></div></header>
   <div id="log"></div>
   <div class="composer">
     <div class="pending" id="pending"></div>
-    <div class="row">
-      <button class="ib" title="Attach a photo or document" onclick="pick('file')">📎</button>
+    <div class="row box">
+      <button class="ib" title="Attach a photo, document or sound recording" onclick="pick('file')">📎</button>
       <button class="ib" title="Take a photo" onclick="openCamera()">📷</button>
       <button class="ib" id="mic" title="Speak your question">🎤</button>
+      <button class="ib sosb" id="sosBtn" title="Had an accident? Get step-by-step help" onclick="ask('Accident assistance')">🚨</button>
       <textarea id="q" rows="1" placeholder="Ask about a policy or a claim, in any language..."></textarea>
       <button class="send" onclick="send()">Send</button>
     </div>
     <div class="hint" id="hint"></div>
-    <input type="file" id="file" accept="image/*,.pdf,.docx" multiple hidden>
+    <div class="disc">LaneSure AI can make mistakes. Claim decisions are always confirmed by a LaneSure claims executive.</div>
+    <input type="file" id="file" accept="image/*,.pdf,.docx,audio/*,.wav,.mp3,.m4a,.webm" multiple hidden>
     <input type="file" id="cam" accept="image/*" capture="environment" hidden>
   </div>
 </main>
+<div class="overlay" id="login" style="display:none">
+  <div class="lhero">
+    <div class="brand big"><span class="logo">L</span><div><h1>LaneSure <b>AI</b></h1><div class="tag">Your Motor Insurance Buddy</div></div></div>
+    <h2 class="lh">Claims help that's clear,<br><span>calm and always on.</span></h2>
+    <ul class="lpts"><li><b>Answers from your own policy</b><span>Every answer comes from LaneSure's documents and your records.</span></li>
+      <li><b>Accident? We guide you</b><span>Safety first, then evidence, then a claim draft you confirm.</span></li>
+      <li><b>Guardian</b><span>Early warnings for engine sounds, impacts and severe weather.</span></li>
+      <li><b>Your language</b><span>Type or speak in Hindi, Tamil, Telugu and every Indian language.</span></li></ul>
+  </div>
+  <div class="card">
+    <h2>Welcome</h2><p class="sub">Sign in with your mobile number or staff ID</p>
+    <div id="step1">
+      <label for="ident">Mobile number (customers) or staff ID</label>
+      <input id="ident" inputmode="tel" autocomplete="tel" placeholder="98765 43210">
+      <div id="signupBox" style="display:none">
+        <label for="sname">Your name</label><input id="sname" autocomplete="name" placeholder="Full name">
+        <label for="scity">City</label><input id="scity" autocomplete="address-level2" placeholder="e.g. Pune">
+      </div>
+      <button class="send" id="contBtn" onclick="startLogin()">Get OTP</button>
+      <div class="quick"><span style="font-size:12px;color:#888;width:100%">Demo accounts:</span>
+        <button class="chip" onclick="demo('CU-11971')">Customer</button><button class="chip" onclick="demo('CU-10027')">Customer, Pune</button>
+        <button class="chip" onclick="demo('ST-003')">Claims Executive</button><button class="chip" onclick="demo('ST-031')">Claims Manager</button></div>
+    </div>
+    <div id="step2" style="display:none">
+      <label for="otp">Enter the 6-digit OTP</label>
+      <input id="otp" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="••••••">
+      <button class="send" onclick="verify()">Verify and continue</button>
+      <button class="chip" style="margin-top:10px" onclick="backToStep1()">Use a different number</button>
+    </div>
+    <div class="demo" id="demoHint">Demo mode: no SMS is sent. The OTP is <b>000000</b>.</div>
+    <div class="err" id="loginErr"></div>
+  </div>
+</div>
+<div class="drawer" id="alertsDrawer" aria-label="Alerts">
+  <header><h3>🔔 Notifications</h3><button class="chip" onclick="document.body.classList.remove('alerts')">Close</button></header>
+  <div class="body">
+    <div id="gList"></div>
+    <div style="font-weight:700;font-size:14px;margin:16px 0 8px">Policy tips and reminders</div>
+    <div class="notif" id="notifBox">Get alerts about heavy rain, cover gaps, renewals and claim deadlines as notifications.
+      <div style="margin-top:8px"><button class="chip on" onclick="enableNotifications()">Enable notifications</button></div></div>
+    <div style="font-weight:700;font-size:14px">Planning a road trip?</div>
+    <div class="trip"><input id="tripDest" placeholder="Destination city"><button class="chip on" onclick="planTrip()">Get tips</button></div>
+    <div id="alertList"><div style="color:#888;font-size:14px">No alerts right now.</div></div>
+  </div>
+</div>
+
+<section id="guardian" aria-label="LaneSure Guardian">
+ <div class="gwrap">
+  <div class="ghead"><h2>🛡️ LaneSure <b>Guardian</b></h2><button class="chip" onclick="closeGuardian()">Close</button></div>
+  <p class="gsub">Spots risks to your car early, warns you before damage happens, and helps you claim when it does.</p>
+  <div class="consents" id="gConsents">
+   <label class="tog"><input type="checkbox" data-k="location"> 📍 Use my registered vehicle location for weather alerts</label>
+   <label class="tog"><input type="checkbox" data-k="microphone"> 🎙️ Analyse engine recordings I make</label>
+   <label class="tog"><input type="checkbox" data-k="notifications"> 🔔 Send me push notifications</label>
+  </div>
+  <div class="ggrid">
+   <div class="gcard" id="cEngine">
+    <h3>🔊 EngineSense</h3><p class="d">Record 5 to 15 seconds of your engine idling (bonnet open, phone about 30 cm away), or upload a WAV or MP3. We compare it with a normal engine sound.</p>
+    <div class="gbtns"><button class="gb p" id="recBtn" onclick="engineRecord()">🎙️ Record</button>
+     <button class="gb" onclick="$('engFile').click()">📁 Upload audio</button>
+     <input type="file" id="engFile" accept="audio/*,.wav,.mp3" hidden></div>
+    <div class="gbtns"><span style="font-size:12px;color:#666;align-self:center">Demo samples:</span>
+     <button class="gb" onclick="engineSample('normal')">▶ Normal idle</button><button class="gb" onclick="engineSample('unusual')">▶ Unusual sounds</button></div>
+    <label style="font-size:12.5px;display:flex;gap:6px;align-items:center"><input type="checkbox" id="engBase"> Save my next recording as my engine's normal sound (baseline)</label>
+    <canvas class="wave" id="engWave" width="600" height="80"></canvas>
+    <div id="engRes" class="res">No recording yet. We never record in the background: the microphone is on only while you press Record.</div>
+   </div>
+   <div class="gcard" id="cImpact">
+    <h3>💥 ImpactSense <span class="simtag">SIMULATED TELEMATICS</span></h3>
+    <p class="d">A sensor-fusion rule engine reads acceleration, gyroscope and speed to tell a possible collision from hard braking or a pothole. This web prototype uses simulated readings; it is not a continuous crash-detection system.</p>
+    <div class="gbtns"><button class="gb" onclick="impact('normal')">Normal driving</button><button class="gb" onclick="impact('hard_braking')">Sudden braking</button>
+     <button class="gb" onclick="impact('pothole')">Pothole</button><button class="gb p" onclick="impact('collision')">Possible collision</button></div>
+    <canvas class="wave" id="impWave" width="600" height="80"></canvas>
+    <div id="impRes" class="res">Choose a simulated drive to see how it is classified.</div>
+   </div>
+   <div class="gcard" id="cGeo">
+    <h3>🌧️ GeoGuard</h3><p class="d">Weather and disaster alerts for your registered vehicle location, from NDMA SACHET (which carries IMD warnings) and Open-Meteo forecasts, matched to your policy.</p>
+    <div class="res" id="geoLoc">Location: -</div>
+    <div class="gbtns"><button class="gb p" onclick="geoCheck()">Check alerts now</button></div>
+    <div id="geoRes" class="res">Being near an affected area never means your car was damaged; we'll ask you.</div>
+   </div>
+  </div>
+  <div class="demo-panel" id="demoPanel" style="display:none">
+   <h3>⚡ Live Demo Simulator</h3>
+   <p>Each button sends a scripted event through the real backend pipeline (validation, deduplication, risk assessment, customer matching, policy context, guardrails, delivery). Events made here are labelled simulated.</p>
+   <div class="gbtns" id="demoBtns"></div>
+   <div id="demoOut" style="font-size:12.5px;margin-top:10px;opacity:.9"></div>
+  </div>
+ </div>
+</section>
+<div class="overlay" id="impactModal" style="display:none;background:rgba(16,16,16,.7)">
+ <div class="card"><div style="font-size:30px">⚠️</div>
+  <h2 style="font-size:20px">A possible vehicle impact has been detected.</h2><p class="sub" style="font-size:16px;color:#222;margin:6px 0 4px"><b>Are you and your passengers safe?</b></p>
+  <p class="sub" id="impSub" style="font-size:12px"></p>
+  <div id="impActs"></div>
+  <button class="chip" style="margin-top:12px" onclick="$('impactModal').style.display='none'">Close</button>
+ </div>
+</div>
+<div class="overlay" id="killModal" style="display:none;background:rgba(16,16,16,.6)">
+  <div class="card ks">
+    <h2 style="font-size:19px">🛑 Kill switch</h2>
+    <p class="sub">For Claims Executives and Claims Managers. One switch pauses everything at once; it takes effect immediately and is written to the audit log.</p>
+    <div id="ksState" style="font-weight:600;margin:10px 0"></div>
+    <div style="font-size:13.5px"><b>“Everything” means:</b><ul id="ksIncl" style="margin:6px 0 4px 18px;padding:0;line-height:1.5"></ul>
+      <div style="color:#666;font-size:12.5px">Still available: signing in, this switch and the status banner, so staff can lift the pause. No claim or policy data changes. Customers see a short notice with the helpline hours.</div></div>
+    <label for="ksReason">Reason</label><input id="ksReason" placeholder="e.g. investigating a wrong answer">
+    <button class="send danger" id="ksToggle" style="width:100%;margin-top:14px" onclick="toggleKill()"></button>
+    <button class="chip" style="margin-top:10px" onclick="$('killModal').style.display='none'">Close</button>
+    <div class="err" id="ksMsg"></div><div id="ksHist" style="font-size:12px;color:#666;margin-top:8px"></div>
+  </div>
+</div>
 <div id="camModal" style="display:none;position:fixed;inset:0;background:rgba(16,16,16,.85);z-index:10;align-items:center;justify-content:center;flex-direction:column;gap:14px">
   <video id="camVideo" autoplay playsinline style="max-width:min(92vw,720px);max-height:70vh;border-radius:14px;background:#000"></video>
   <canvas id="camCanvas" hidden></canvas>
@@ -83,14 +370,20 @@ details{font-size:12px;color:#555}details pre{white-space:pre-wrap;background:va
 const $=id=>document.getElementById(id), log=$('log'), q=$('q');
 let conv=newId(), pending=[];
 function newId(){return 'c-'+Math.random().toString(36).slice(2,9)}
-function who(){const [id,role]=$('who').value.split('|');return {id,role}}
-const SUG={customer:["What is the status of my claim?","How many days do I have to report a claim?","Mere claim mein tyre pe depreciation kitna katega agar Nil Dep hai?","My car was hit by a truck and the bumper became loose. Can I get insurance cover on it?"],
+let session=null;try{session=JSON.parse(localStorage.getItem('ls_session')||'null')}catch(e){}
+function who(){return session?{id:session.user.id,role:session.user.role}:{id:'',role:'customer'}}
+function H(json=true){const h=json?{'Content-Type':'application/json'}:{};if(session)h['Authorization']='Bearer '+session.token;return h}
+const SUG={customer:["🚨 Accident assistance","I want to buy car insurance","What is the status of my claim?","How many days do I have to report a claim?","Mere claim mein tyre pe depreciation kitna katega agar Nil Dep hai?","My car was hit by a truck and the bumper became loose. Can I get insurance cover on it?"],
  claims_executive:["Work out the payable amount on claim CL-26-0004802 under the policy terms.","Who has the authority to approve the payable amount on claim CL-26-0003895?","Can a customer get cashless repair at garage G-114 today?","Up to what garage estimate can a collision claim be assessed on photographs today?"],
  claims_manager:["How many claims from Pune have been settled so far?","Does the SIU recommend rejecting claim CL-26-0005252?","Calculate what we owe on claim CL-26-0002389 after depreciation and deductibles.","What is the phone number of the policyholder on claim CL-26-0004577?"]};
+function now(){return new Date().toLocaleTimeString([], {hour:'numeric',minute:'2-digit'})}
 function esc(s){return String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
-function empty(){const r=who().role;log.innerHTML=`<div class="empty"><h2>LaneSure AI - Your Motor Insurance Buddy</h2><p>How can I help with your claim today?</p><div class="sugs">${SUG[r].map(s=>`<button class="chip" onclick='ask(${JSON.stringify(s)})'>${esc(s)}</button>`).join('')}</div></div>`}
+function empty(){const r=who().role;const nm=session?session.user.name.split(' ')[0]:'';
+  log.innerHTML=`<div id="banner"></div><div class="bot greet"><div class="ans">Hello ${esc(nm)}! How can I help you today?</div>
+  <div class="meta">${now()}</div></div>`;checkStatus()}
 function newChat(){conv=newId();pending=[];renderPending();empty()}
-$('who').onchange=newChat;empty();
+if(innerWidth<760)q.placeholder='Ask…';
+boot();
 q.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();send()}});
 q.addEventListener('input',()=>{q.style.height='auto';q.style.height=Math.min(q.scrollHeight,160)+'px'});
 function ask(s){q.value=s;send()}
@@ -98,12 +391,25 @@ function ask(s){q.value=s;send()}
 // ---------- uploads
 function pick(id){$(id).click()}
 for(const id of ['file','cam'])$(id).onchange=async e=>{for(const f of e.target.files)await upload(f);e.target.value=''};
+function botSay(text,chips){render({answer:text,quick_replies:chips||[],sources:[]})}
 async function upload(f){
   if(f.size>10*1024*1024){alert('Files up to 10 MB are accepted.');return}
-  const item={name:f.name,url:f.type.startsWith('image/')?URL.createObjectURL(f):null,id:null,state:'uploading…'};pending.push(item);renderPending();
-  const fd=new FormData();fd.append('file',f);fd.append('user_id',who().id);
-  try{const r=await fetch('/upload',{method:'POST',body:fd});const d=await r.json();
-    if(!r.ok)throw new Error(d.detail||'Upload failed');item.id=d.attachment_id;item.state=d.analysed?'analysed':'ready';}
+  const isAudio=f.type.startsWith('audio/')||/\.(wav|mp3|m4a|webm|ogg|aac)$/i.test(f.name);
+  const item={name:(isAudio?'🎧 ':'')+f.name,url:f.type.startsWith('image/')?URL.createObjectURL(f):null,id:null,state:isAudio?'listening…':'uploading…'};pending.push(item);renderPending();
+  let body=f,name=f.name;
+  if(isAudio){try{const w=await toWav(f);body=w.wav;name=f.name.replace(/\.[^.]+$/,'')+'.wav'}catch(e){/* the server explains if it can't read it */}}
+  const fd=new FormData();fd.append('file',body,name);fd.append('user_id',who().id);
+  try{const r=await fetch('/upload',{method:'POST',headers:H(false),body:fd});const d=await r.json();
+    if(!r.ok)throw new Error(d.detail||'Upload failed');
+    if(isAudio){pending.splice(pending.indexOf(item),1);renderPending();const a=d.audio||{};
+      if(a.type==='speech'){ask(a.transcript);return}
+      const me=document.createElement('div');me.className='me';me.innerHTML=`🎧 ${esc(f.name)}<div class="meta">${now()} <span class="ticks read">✓✓</span></div>`;log.appendChild(me);
+      botSay(a.message||'I could not understand that recording.',a.type==='engine'&&a.result==='anomaly'?['Connect me to a customer executive','What does my policy cover?']:[]);
+      if(a.type==='engine'&&typeof gPoll==='function')gPoll();return}
+    if(d.quality&&d.quality!=='ok'){pending.splice(pending.indexOf(item),1);renderPending();
+      const me=document.createElement('div');me.className='me';me.innerHTML=`📄 ${esc(f.name)}<div class="meta">${now()} <span class="ticks read">✓✓</span></div>`;log.appendChild(me);
+      botSay('⚠️ '+d.guardrail_message,['📎 Upload a clearer copy']);return}
+    item.id=d.attachment_id;item.state=d.analysed?'analysed':'ready';}
   catch(err){item.state='failed: '+err.message}
   renderPending()}
 function renderPending(){$('pending').innerHTML=pending.map((p,i)=>`<span>${p.url?`<img src="${p.url}">`:'📄'} ${esc(p.name)} <i style="opacity:.6">${esc(p.state)}</i><button onclick="pending.splice(${i},1);renderPending()">✕</button></span>`).join('')}
@@ -124,26 +430,44 @@ function setHint(t){$('hint').textContent=t||''}
 async function send(){
   const text=q.value.trim();if(!text&&!pending.length)return;
   const ids=pending.filter(p=>p.id).map(p=>p.id), names=pending.map(p=>p.name);
-  if(log.querySelector('.empty'))log.innerHTML='';
-  log.insertAdjacentHTML('beforeend',`<div class="me">${esc(text||'(attachment)')}${names.length?`<div class="att">📎 ${esc(names.join(', '))}</div>`:''}</div>`);
+  log.querySelectorAll('.greet .acts').forEach(e=>e.remove());
+  log.querySelectorAll('.qr').forEach(e=>e.remove());
+  const me=document.createElement('div');me.className='me';
+  me.innerHTML=`${esc(text||'(attachment)')}${names.length?`<div class="att">📎 ${esc(names.join(', '))}</div>`:''}<div class="meta">${now()} <span class="ticks">✓</span></div>`;
+  log.appendChild(me);
   q.value='';q.style.height='auto';pending=[];renderPending();
-  const t=document.createElement('div');t.className='typing';t.textContent='LaneSure AI is checking the documents…';log.appendChild(t);log.scrollTop=log.scrollHeight;
+  const t=document.createElement('div');t.className='typing-bubble';t.setAttribute('aria-label','LaneSure AI is typing');t.innerHTML='<span></span><span></span><span></span>';
+  log.appendChild(t);log.scrollTop=log.scrollHeight;
   try{
-    const r=await fetch('/ask',{method:'POST',headers:{'Content-Type':'application/json'},
+    const r=await fetch('/ask',{method:'POST',headers:H(),
       body:JSON.stringify({question:text||'Please assess the damage in the photo I uploaded. Is it covered?',user:who(),conversation_id:conv,attachments:ids})});
+    const tk=me.querySelector('.ticks');tk.textContent='✓✓';tk.classList.add('read');tk.title='Received';
+    if(r.status===401){t.remove();signOut();return}
     const d=await r.json();t.remove();render(d);
-  }catch(e){t.textContent='The assistant is unavailable right now. Please try again.'}}
+  }catch(e){t.className='bot';t.innerHTML='The assistant is unavailable right now. Please try again.';me.querySelector('.ticks').textContent='!'}}
+function fmt(t){
+  // Paragraphs, bold, and bullet lists ("• " lines). Garage lines "Name | rating | id" become a tidy two-column list.
+  const blocks=String(t||'').split(/\n{2,}/),inl=x=>esc(x).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>');
+  return blocks.map(b=>{const lines=b.split('\n').filter(l=>l.trim()!=='');let html='',list=[];
+    const flush=()=>{if(!list.length)return;const g=list.every(l=>l.includes(' | '));
+      html+=`<ul class="bl${g?' gl':''}">`+list.map(l=>{if(g){const[a,...r]=l.split(' | ');return `<li><span>${inl(a)}</span><span class="r">${inl(r.join(' · '))}</span></li>`}return `<li>${inl(l)}</li>`}).join('')+'</ul>';list=[]};
+    for(const l of lines){if(/^\s*[•\-\*]\s+/.test(l)&&!/^\s*\*\*/.test(l))list.push(l.replace(/^\s*[•\-\*]\s+/,''));else{flush();html+=`<p>${inl(l)}</p>`}}
+    flush();return html}).join('')}
+function plain(t){return (t||'').replace(/\*\*/g,'').replace(/^•\s*/gm,'').replace(/ \| /g,', ').replace(/★ ?/g,'rated ')}
 function render(d){
-  const v=(typeof d.value==='number')?'₹'+d.value.toLocaleString('en-IN'):'';
+  const money=(typeof d.value==='number')&&(d.answer||'').includes('₹'+d.value.toLocaleString('en-IN'));
+  const v=money?'₹'+d.value.toLocaleString('en-IN'):'';
   const tr=d.trace||{}, id='a'+Math.random().toString(36).slice(2,8);
   const steps=d.breakdown&&d.breakdown.lines?'<br><b>Calculation</b><br>'+d.breakdown.lines.map(esc).join('<br>'):'';
   const el=document.createElement('div');el.className='bot'+(d.refused?' refused':'');el.id=id;
-  el.innerHTML=`${d.refused?'🔒 ':''}${v?`<div class="val">${v}</div>`:''}<div class="ans">${esc(d.answer)}</div>
-   ${(d.sources||[]).length?`<div class="cites"><b>Sources</b><ol>${d.sources.map(s=>`<li>${esc(s)}</li>`).join('')}</ol></div>`:''}
-   <div class="acts"><button class="chip" data-listen>🔊 Listen</button><button class="chip" data-copy>Copy</button>
-   <details><summary>How this answer was derived</summary><pre>${esc(JSON.stringify({agents:tr.agents,policy_version:tr.policy_version,language:tr.language,documents:tr.documents,database:tr.database,verification:tr.verification,guardrails:tr.guardrails,latency_ms:tr.latency_ms},null,1))}</pre>${steps?`<div>${steps}</div>`:''}</details></div>`;
-  el.querySelector('[data-listen]').onclick=e=>listen(e.target,d.answer,d.language);
-  el.querySelector('[data-copy]').onclick=()=>navigator.clipboard.writeText(d.answer+'\n\nSources:\n'+(d.sources||[]).join('\n'));
+  el.innerHTML=`${d.refused?'🔒 ':''}${v?`<div class="val">${v}</div>`:''}<div class="ans">${fmt(d.answer)}</div>
+   ${(d.sources||[]).length&&who().role!=='customer'?`<div class="cites"><b>Sources</b><ol>${d.sources.map(s=>`<li>${esc(s)}</li>`).join('')}</ol></div>`:''}
+   <div class="meta">${now()}</div>
+   ${(d.quick_replies||[]).length?`<div class="qr">${d.quick_replies.map(x=>x.startsWith('📎')?`<button onclick="pick('file')">${esc(x)}</button>`:x.startsWith('📷')?`<button onclick='openCamera()'>${esc(x)}</button>`:`<button onclick='ask(${JSON.stringify(x).replace(/'/g,"&#39;")})'>${esc(x)}</button>`).join('')}</div>`:''}
+   <div class="acts"><button class="chip" data-listen>🔊 Listen</button>${(d.sources||[]).length?'<button class="chip" data-copy>Copy</button>':''}
+   ${((d.sources||[]).length||d.refused)&&who().role!=='customer'?'':'<!--'}<details><summary>How this answer was derived</summary><pre>${esc(JSON.stringify({agents:tr.agents,policy_version:tr.policy_version,language:tr.language,documents:tr.documents,database:tr.database,verification:tr.verification,guardrails:tr.guardrails,latency_ms:tr.latency_ms},null,1))}</pre>${steps?`<div>${steps}</div>`:''}</details>${((d.sources||[]).length||d.refused)&&who().role!=='customer'?'':'-->'}</div>`;
+  el.querySelector('[data-listen]').onclick=e=>listen(e.target,plain(d.answer),d.language);
+  if(el.querySelector('[data-copy]'))el.querySelector('[data-copy]').onclick=()=>navigator.clipboard.writeText(who().role==='customer'?plain(d.answer):d.answer+'\n\nSources:\n'+(d.sources||[]).join('\n'));
   log.appendChild(el);log.scrollTop=log.scrollHeight}
 
 // ---------- narrate
@@ -154,10 +478,98 @@ async function listen(btn,text,lang){
   if(btn.classList.contains('on')){btn.classList.remove('on');btn.textContent='🔊 Listen';return}
   btn.classList.add('on');btn.textContent='⏹ Stop';
   const done=()=>{btn.classList.remove('on');btn.textContent='🔊 Listen'};
-  try{const r=await fetch('/voice/speak',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text,language:lang})});
+  try{const r=await fetch('/voice/speak',{method:'POST',headers:H(),body:JSON.stringify({text,language:lang})});
     const d=await r.json();
     if(d.audio_base64){audio=new Audio('data:audio/wav;base64,'+d.audio_base64);audio.onended=done;audio.play();return}}catch(e){}
   const u=new SpeechSynthesisUtterance(text);u.lang=BCP[lang]||lang||'en-IN';u.onend=done;speechSynthesis.speak(u)}
+
+// ---------- login: OTP for customers (new mobiles sign up) and staff
+function showLogin(){$('login').style.display='flex';backToStep1();setTimeout(()=>$('ident').focus(),50)}
+function backToStep1(){$('step1').style.display='';$('step2').style.display='none';$('loginErr').textContent=''}
+let pendingId='',signupMode=false;
+async function startLogin(){
+  const id=$('ident').value.trim();$('loginErr').textContent='';if(!id){$('loginErr').textContent='Enter your mobile number or staff ID.';return}
+  try{
+    let r,d;
+    if(signupMode){
+      if($('sname').value.trim().length<2){$('loginErr').textContent='Please enter your name.';return}
+      r=await fetch('/auth/signup',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({mobile:id,name:$('sname').value.trim(),city:$('scity').value.trim()})});
+    }else r=await fetch('/auth/send-otp',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({identifier:id})});
+    d=await r.json();
+    if(d.signup){signupMode=true;$('signupBox').style.display='';$('contBtn').textContent='Sign up and get OTP';$('loginErr').textContent=d.message;$('sname').focus();return}
+    if(!r.ok){$('loginErr').textContent=d.detail||'Could not send the OTP.';return}
+    pendingId=id;$('step1').style.display='none';$('step2').style.display='';$('otp').value='';$('otp').focus();
+  }catch(e){$('loginErr').textContent='Network error. Please try again.'}}
+async function verify(){
+  const r=await fetch('/auth/verify-otp',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({identifier:pendingId,otp:$('otp').value.trim()})});
+  const d=await r.json();if(!r.ok){$('loginErr').textContent=d.detail||'Invalid OTP.';return}
+  session={token:d.token,user:d.user};localStorage.setItem('ls_session',JSON.stringify(session));signupMode=false;$('signupBox').style.display='none';$('contBtn').textContent='Get OTP';
+  $('login').style.display='none';boot()}
+async function demo(id){$('ident').value=id;signupMode=false;await startLogin();if($('step2').style.display===''){$('otp').value='000000';verify()}}
+function signOut(){localStorage.removeItem('ls_session');session=null;clearInterval(window._gpoll);document.body.classList.remove('menu','alerts','guard');showLogin()}
+function boot(){
+  if(!session){showLogin();return}
+  $('pname').textContent=session.user.name;$('pav').textContent=(session.user.name||'?').split(/\s+/).map(w=>w[0]).slice(0,2).join('').toUpperCase();$('prole').textContent=session.user.role.replace('_',' ')+' · '+session.user.id;
+  const cust=session.user.role==='customer';$('sosBtn').style.display=cust?'':'none';$('guardBtn').style.display=cust?'':'none';$('guardTop').style.display=cust?'':'none';['bellSide'].forEach(i=>$(i).style.display=cust?'':'none');$('badgeTop').parentElement.style.display=cust?'':'none';
+  $('ksBtn').style.display=['claims_manager','claims_executive'].includes(session.user.role)?'':'none';clearInterval(window._st);window._st=setInterval(checkStatus,60000);
+  newChat();if(cust){loadAlerts();clearInterval(window._poll);window._poll=setInterval(loadAlerts,10*60*1000);
+    gLoadStatus();gPoll();clearInterval(window._gpoll);window._gpoll=setInterval(gPoll,5000)}else{clearInterval(window._gpoll)}
+  if(location.search.includes('alerts=1'))openAlerts()}
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&$('login').style.display==='flex'){e.preventDefault();$('step2').style.display===''?verify():startLogin()}});
+
+// ---------- pause banner and kill switch
+async function checkStatus(){try{const d=await (await fetch('/status')).json();const b=$('banner');if(!b)return;
+  const paused=d.paused||(who().role==='customer'&&d.customers_paused);
+  b.innerHTML=paused?'<div class="banner">LaneSure AI is paused for a short while for safety checks. Please call the helpline (8 AM to 10 PM) or try again later.</div>':
+    (d.paused_features&&d.paused_features.length&&who().role!=='customer'?`<div class="banner">Paused by an operator: ${d.paused_features.map(esc).join(', ')}</div>`:'');
+  $('ksBadge').textContent=d.paused?'ON':''}catch(e){}}
+let ksPaused=false;
+async function openKill(){document.body.classList.remove('menu');$('ksMsg').textContent='';
+  const r=await fetch('/admin/kill-switch',{headers:H(false)});
+  if(!r.ok){$('ksMsg').textContent='Only Claims Executives and Claims Managers can use the kill switch.';$('ksToggle').style.display='none';$('killModal').style.display='flex';return}
+  const d=await r.json();ksPaused=d.paused;const locked=d.env_scopes.includes('all');
+  $('ksIncl').innerHTML=d.includes.map(x=>`<li>${esc(x)}</li>`).join('');
+  $('ksState').innerHTML=ksPaused?`<span style="color:#e5484d">● Paused</span>${d.by?` by ${esc(d.by)}`:''}${d.reason?` · ${esc(d.reason)}`:''}${locked?' (locked on by the server)':''}`:'<span style="color:#1f9d55">● Running normally</span>';
+  const t=$('ksToggle');t.style.display='';t.disabled=locked;t.textContent=ksPaused?'Resume everything':'Pause everything';t.classList.toggle('danger',!ksPaused);
+  $('ksReason').value='';$('ksHist').innerHTML=(d.history||[]).slice(-3).reverse().map(h=>`${esc(h.at)} · ${esc(h.by)} · ${h.scopes.length?'paused':'resumed'}${h.reason?' · '+esc(h.reason):''}`).join('<br>');
+  $('killModal').style.display='flex'}
+async function toggleKill(){
+  const reason=$('ksReason').value.trim();
+  if(!ksPaused&&!reason){$('ksMsg').textContent='Please give a reason for pausing.';return}
+  if(!ksPaused&&!confirm('Pause everything? Customers and staff will not be able to use the assistant until it is resumed.'))return;
+  const r=await fetch('/admin/kill-switch',{method:'POST',headers:H(),body:JSON.stringify({scopes:ksPaused?[]:['all'],reason})});
+  $('ksMsg').textContent=r.ok?(ksPaused?'Everything resumed.':'Everything is paused.'):'Could not change the kill switch.';checkStatus();if(r.ok)setTimeout(openKill,300)}
+
+// ---------- proactive alerts and notifications
+let alertsCache=[];
+async function loadAlerts(){
+  try{const r=await fetch('/alerts',{headers:H(false)});if(!r.ok)return;const d=await r.json();alertsCache=d.alerts||[];renderAlerts();notifyNew()}catch(e){}}
+function renderAlerts(extra){
+  const list=(extra?[extra]:[]).concat(alertsCache);
+  $('alertList').innerHTML=list.length?list.map(a=>`<div class="al ${a.severity}"><div class="t">${esc(a.title)}</div><div>${esc(a.body)}</div>
+    ${(a.actions||[]).includes('Upload documents')?`<div class="acts"><button class="chip" onclick="document.body.classList.remove('alerts');pick('file')">📎 Upload documents</button></div>`:''}
+    ${a.sources&&a.sources.length&&who().role!=='customer'?`<div class="s">Sources: ${a.sources.filter(Boolean).map(esc).join(' · ')}</div>`:''}</div>`).join(''):'<div style="color:#888;font-size:14px">No alerts right now.</div>'}
+function openAlerts(){document.body.classList.remove('menu');document.body.classList.add('alerts');
+  $('notifBox').style.display=('Notification' in window&&Notification.permission==='granted')?'none':''}
+async function swReg(){if(!('serviceWorker' in navigator))return null;try{return await navigator.serviceWorker.register('/sw.js')}catch(e){return null}}
+async function enableNotifications(){
+  if(!('Notification' in window)){alert('This browser does not support notifications. On iPhone, add LaneSure AI to the Home Screen first (Share → Add to Home Screen).');return}
+  const p=await Notification.requestPermission();if(p!=='granted'){alert('Notifications are blocked. Allow them for this site in your browser settings.');return}
+  $('notifBox').style.display='none';const reg=await swReg();
+  try{const k=await (await fetch('/push/public-key')).json();
+    if(reg&&k.key&&'PushManager' in window){const sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64(k.key)});
+      await fetch('/push/subscribe',{method:'POST',headers:H(),body:JSON.stringify({subscription:sub.toJSON()})})}}catch(e){}
+  localStorage.removeItem('ls_notified');notifyNew()}
+function b64(s){const p='='.repeat((4-s.length%4)%4),r=atob((s+p).replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from([...r].map(c=>c.charCodeAt(0)))}
+async function notifyNew(){
+  if(!('Notification' in window)||Notification.permission!=='granted')return;
+  const seen=new Set(JSON.parse(localStorage.getItem('ls_notified')||'[]'));const reg=await swReg();
+  for(const a of alertsCache.filter(a=>a.severity!=='low'&&!seen.has(a.id))){
+    const opt={body:a.body.slice(0,180),tag:a.id,icon:'/icon.svg',data:{url:'/?alerts=1'}};
+    if(reg&&reg.showNotification)reg.showNotification(a.title,opt);else new Notification(a.title,opt);seen.add(a.id)}
+  localStorage.setItem('ls_notified',JSON.stringify([...seen]))}
+async function planTrip(){const dest=$('tripDest').value.trim();if(!dest)return;
+  const r=await fetch('/alerts/trip',{method:'POST',headers:H(),body:JSON.stringify({destination:dest})});if(r.ok)renderAlerts(await r.json())}
 
 // ---------- voice in: record and let Sarvam detect the language; browser recognition as a fallback
 const mic=$('mic');let rec=null,chunks=[];
@@ -169,10 +581,170 @@ mic.onclick=async()=>{
   rec=new MediaRecorder(stream);chunks=[];rec.ondataavailable=e=>chunks.push(e.data);
   rec.onstop=async()=>{mic.classList.remove('rec');stream.getTracks().forEach(t=>t.stop());setHint('Transcribing…');
     const fd=new FormData();fd.append('file',new Blob(chunks,{type:rec.mimeType||'audio/webm'}),'question.webm');
-    const r=await fetch('/voice/transcribe',{method:'POST',body:fd});
+    const r=await fetch('/voice/transcribe',{method:'POST',headers:H(false),body:fd});
     if(r.ok){const d=await r.json();q.value=d.text||'';setHint('');q.focus()}
     else{setHint('');browserDictation()}};
   rec.start();mic.classList.add('rec');setHint('Listening… click 🎤 again to stop.')};
 function browserDictation(){const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR)return;
   const s=new SR();s.lang=navigator.language||'en-IN';s.onresult=e=>{q.value=e.results[0][0].transcript};s.start()}
+
+// =================================================================== LaneSure Guardian
+let gStatus=null, gSeen=new Set(JSON.parse(localStorage.getItem('ls_gseen')||'[]')), gNotifs=[];
+const SEV={high:'High',moderate:'Moderate',low:'Low',informational:'Info'};
+function ago(ts){const s=Math.max(0,Date.now()/1000-ts);return s<60?'just now':s<3600?Math.floor(s/60)+' min ago':s<86400?Math.floor(s/3600)+' h ago':new Date(ts*1000).toLocaleDateString()}
+async function gFetch(url,opt){const r=await fetch(url,opt||{headers:H(false)});let d={};try{d=await r.json()}catch(e){}if(!r.ok)throw new Error(d.detail||('Error '+r.status));return d}
+async function openGuardian(){document.body.classList.remove('menu','alerts');document.body.classList.add('guard');await gLoadStatus()}
+function closeGuardian(){document.body.classList.remove('guard')}
+async function gLoadStatus(){
+  try{gStatus=await gFetch('/guardian/status')}catch(e){return}
+  document.querySelectorAll('#gConsents input').forEach(i=>{i.checked=!!gStatus.consents[i.dataset.k]});
+  $('geoLoc').innerHTML=`📍 Registered vehicle location: <b>${esc(gStatus.registered_location||'unknown')}</b> ${gStatus.consents.location?'· alerts on':'· <i>alerts off until you allow location use</i>'}`;
+  $('demoPanel').style.display=gStatus.demo_mode?'':'none';
+  if(gStatus.demo_mode&&!$('demoBtns').children.length){
+    const d=await gFetch('/demo/scenarios');
+    $('demoBtns').innerHTML=Object.entries(d.scenarios).map(([k,v])=>`<button class="gb" onclick="demoTrigger('${k}')">${esc(v)}</button>`).join('')}}
+document.querySelectorAll('#gConsents input').forEach(i=>i.onchange=async()=>{
+  const body={};body[i.dataset.k]=i.checked;
+  if(i.dataset.k==='notifications'&&i.checked&&'Notification' in window&&Notification.permission!=='granted'){await enableNotifications()}
+  await gFetch('/guardian/consent',{method:'POST',headers:H(),body:JSON.stringify(body)});gLoadStatus()});
+
+// ---- waveform drawing
+function drawWave(id,vals,color){const c=$(id),x=c.getContext('2d');x.clearRect(0,0,c.width,c.height);if(!vals||!vals.length)return;
+  const mx=Math.max(...vals.map(Math.abs),1e-6),w=c.width/vals.length,mid=c.height/2;x.fillStyle=color||'#101010';
+  vals.forEach((v,i)=>{const h=Math.max(1,Math.abs(v)/mx*(c.height/2-4));x.fillRect(i*w,mid-h,Math.max(1,w-1),h*2)})}
+function envelope(f32,n){const out=[],step=Math.max(1,Math.floor(f32.length/n));for(let i=0;i<f32.length;i+=step){let m=0;for(let j=i;j<Math.min(i+step,f32.length);j++)m=Math.max(m,Math.abs(f32[j]));out.push(m)}return out}
+
+// ---- EngineSense
+let engRec=null,engChunks=[],engTimer=null;
+function needMic(){if(gStatus&&gStatus.consents.microphone)return false;
+  $('engRes').className='res insufficient';$('engRes').innerHTML='Please turn on <b>“Analyse engine recordings I make”</b> above first. Your recordings are used only for this check.';return true}
+async function engineRecord(){
+  if(engRec&&engRec.state==='recording'){engRec.stop();return}
+  if(needMic())return;
+  let stream;try{stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}})}
+  catch(e){$('engRes').className='res insufficient';$('engRes').textContent='Microphone permission was blocked. Allow the microphone for this site in your browser settings, then try again.';return}
+  engChunks=[];engRec=new MediaRecorder(stream);engRec.ondataavailable=e=>engChunks.push(e.data);
+  let left=15;$('recBtn').className='gb rec';$('recBtn').textContent=`⏹ Stop (${left}s)`;
+  engTimer=setInterval(()=>{left--;$('recBtn').textContent=`⏹ Stop (${left}s)`;if(left<=0&&engRec.state==='recording')engRec.stop()},1000);
+  engRec.onstop=async()=>{clearInterval(engTimer);stream.getTracks().forEach(t=>t.stop());$('recBtn').className='gb p';$('recBtn').textContent='🎙️ Record';
+    await engineUpload(new Blob(engChunks,{type:engRec.mimeType||'audio/webm'}),'recording')};
+  engRec.start();$('engRes').className='res';$('engRes').textContent='Recording… keep the phone steady near the engine.'}
+$('engFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;if(needMic())return;await engineUpload(f,f.name)};
+async function toWav(blob){
+  const buf=await blob.arrayBuffer();const AC=window.AudioContext||window.webkitAudioContext;const ac=new AC();
+  const audio=await ac.decodeAudioData(buf.slice(0));ac.close&&ac.close();
+  const off=new OfflineAudioContext(1,Math.ceil(audio.duration*16000),16000);const src=off.createBufferSource();src.buffer=audio;src.connect(off.destination);src.start();
+  const out=await off.startRendering();const d=out.getChannelData(0);
+  const ab=new ArrayBuffer(44+d.length*2),v=new DataView(ab);const W=(o,s)=>[...s].forEach((c,i)=>v.setUint8(o+i,c.charCodeAt(0)));
+  W(0,'RIFF');v.setUint32(4,36+d.length*2,true);W(8,'WAVE');W(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);
+  v.setUint32(24,16000,true);v.setUint32(28,32000,true);v.setUint16(32,2,true);v.setUint16(34,16,true);W(36,'data');v.setUint32(40,d.length*2,true);
+  for(let i=0;i<d.length;i++)v.setInt16(44+i*2,Math.max(-1,Math.min(1,d[i]))*32767,true);
+  return {wav:new Blob([ab],{type:'audio/wav'}),env:envelope(d,240)}}
+async function engineUpload(blob,name){
+  $('engRes').className='res';$('engRes').textContent='Analysing the sound…';
+  let file=blob,env=null;try{const w=await toWav(blob);file=w.wav;env=w.env;drawWave('engWave',env)}catch(e){/* send as is; the server says if it can't read it */}
+  const fd=new FormData();fd.append('file',file,'engine.wav');if($('engBase').checked)fd.append('save_as_baseline','true');
+  try{const d=await gFetch('/guardian/audio/analyze',{method:'POST',headers:H(false),body:fd});engineShow(d,env)}
+  catch(e){$('engRes').className='res insufficient';$('engRes').textContent=e.message}}
+async function engineSample(k){
+  $('engRes').className='res';$('engRes').textContent='Playing and analysing the demonstration sample…';
+  try{new Audio(`/static/guardian/demo_${k}_engine.wav`).play()}catch(e){}
+  const fd=new FormData();fd.append('sample',k);
+  try{const d=await gFetch('/guardian/audio/analyze',{method:'POST',headers:H(false),body:fd});engineShow(d)}catch(e){$('engRes').className='res insufficient';$('engRes').textContent=e.message}}
+function engineShow(d,env){
+  if(!env)drawWave('engWave',d.waveform);
+  if(d.baseline_saved){$('engRes').className='res normal';$('engRes').innerHTML='<b>Baseline saved</b>Future recordings will be compared with this one.';$('engBase').checked=false;return}
+  const sig=d.signals||{},names={timbre_shift:'Overall sound',high_frequency_energy:'High-pitched energy',transient_knocks:'Knocking / ticking',rhythm_irregularity:'Uneven rhythm'};
+  $('engRes').className='res '+d.result;
+  $('engRes').innerHTML=`<b>${esc(d.label)}</b>${d.demonstration?'<span class="simtag">DEMONSTRATION RESULT</span> ':''}
+   ${d.anomaly_index!=null?`<div style="margin:6px 0 4px;font-size:12.5px">Anomaly index ${d.anomaly_index} (threshold ${d.threshold}). This is a distance from a normal engine sound, not a probability.</div>`+
+   Object.entries(sig).map(([k,v])=>`<div style="font-size:11.5px">${names[k]||k}</div><div class="bar"><i style="width:${Math.min(100,v/ Math.max(2,d.threshold*2)*100)}%;background:${v>d.threshold?'#e5484d':'#101010'}"></i></div>`).join(''):''}
+   <div style="font-size:12.5px">${(d.notes||[]).map(esc).join(' ')}</div>
+   ${d.compared_with?`<div style="font-size:11.5px;color:#666;margin-top:4px">Compared with ${esc(d.compared_with)} · ${esc(d.method)}</div>`:''}
+   ${d.event&&d.event.notifications.length?'<div style="font-size:12.5px;margin-top:6px">🔔 A notification has been added to your notifications.</div>':''}`;
+  gPoll()}
+
+// ---- ImpactSense
+async function impact(sc){
+  $('impRes').className='res';$('impRes').textContent='Processing simulated readings…';
+  try{const d=await gFetch('/guardian/telemetry',{method:'POST',headers:H(),body:JSON.stringify({scenario:sc})});
+    drawImpact(d.readings_preview);const s=d.signals||{};
+    $('impRes').className='res '+(d.classification==='possible_collision'?'anomaly':d.classification==='pothole_impact'?'insufficient':'normal');
+    $('impRes').innerHTML=`<b>${esc(d.label)}</b><span class="simtag">SIMULATED</span> <span class="sev ${d.severity}">${SEV[d.severity]||d.severity}</span>
+      <div style="font-size:12.5px;margin-top:6px">Peak jolt ${s.peak_horizontal_g} g · vertical ${s.peak_vertical_g} g · rotation ${s.peak_rotation_dps}°/s · speed ${s.speed_before_kmh} → ${s.speed_after_kmh} km/h</div>
+      <div style="font-size:12px;color:#666;margin-top:4px">${d.event.status==='duplicate'?'Duplicate event: already processed, no second alert.':d.event.notifications.length?'🔔 Notification sent.':'No notification needed.'}</div>`;
+    gPoll()}
+  catch(e){$('impRes').className='res insufficient';$('impRes').textContent=e.message}}
+function drawImpact(pts){const c=$('impWave'),x=c.getContext('2d');x.clearRect(0,0,c.width,c.height);if(!pts||!pts.length)return;
+  const mg=Math.max(2,...pts.map(p=>p.g)),w=c.width/pts.length;
+  pts.forEach((p,i)=>{const h=p.g/mg*(c.height-10);x.fillStyle=p.g>=4?'#e5484d':'#101010';x.fillRect(i*w,c.height-h,Math.max(1,w-1),h)});
+  x.strokeStyle='#6d8a00';x.lineWidth=2;x.beginPath();pts.forEach((p,i)=>{const y=c.height-p.speed/120*(c.height-10)-4;i?x.lineTo(i*w,y):x.moveTo(0,y)});x.stroke();
+  x.fillStyle='#666';x.font='11px Inter,sans-serif';x.fillText('bars: jolt (g)   line: speed',6,12)}
+
+// ---- GeoGuard
+async function geoCheck(){
+  $('geoRes').className='res';$('geoRes').textContent='Checking official alerts and forecasts…';
+  try{const d=await gFetch('/guardian/weather-alerts');
+    if(d.consent_required){$('geoRes').className='res insufficient';$('geoRes').textContent=d.message;return}
+    $('geoRes').className='res '+(d.alerts.length?'anomaly':'normal');
+    $('geoRes').innerHTML=d.alerts.length?d.alerts.map(a=>`<div style="margin-bottom:6px"><b>${esc(a.title)}</b>${a.live?'<span class="livetag">LIVE</span>':'<span class="simtag">SIMULATED</span>'} <span style="font-size:11.5px;color:#666">${esc(a.provider)}</span></div>`).join('')
+      :`<b>No active alerts for ${esc(d.location)}</b><div style="font-size:12px;color:#666">${d.live_feeds?'Checked NDMA SACHET and Open-Meteo just now.':'Live feeds are switched off on this server.'} Use the Live Demo Simulator to see an alert.</div>`;
+    gPoll()}catch(e){$('geoRes').className='res insufficient';$('geoRes').textContent=e.message}}
+
+// ---- Live Demo Simulator
+async function demoTrigger(k){
+  $('demoOut').textContent='Sending the event through the pipeline…';
+  try{const d=await gFetch('/demo/trigger',{method:'POST',headers:H(),body:JSON.stringify({scenario:k})});
+    if(k==='reset'){gSeen=new Set();localStorage.setItem('ls_gseen','[]');$('demoOut').textContent=d.message;gPoll();return}
+    const st=(d.stages||[]).map(s=>`<span class="${s.ok===false?'no':'ok'}">${esc(s.stage.replace(/_/g,' '))}</span>`).join('');
+    $('demoOut').innerHTML=`${d.notifications&&d.notifications.length?'✅ Notification created for '+esc(d.customer_id):'ℹ️ '+esc(d.hint||'No notification was needed for this event.')}<div class="stages">${st}</div>`;
+    gPoll(true)}catch(e){$('demoOut').textContent=e.message}}
+
+// ---- Notification centre
+async function gPoll(openIfImpact){
+  if(!session||session.user.role!=='customer')return;
+  let d;try{d=await gFetch('/notifications')}catch(e){return}
+  gNotifs=d.notifications;const un=d.unread;$('badgeSide').textContent=un||'';$('badgeTop').textContent=un||'';
+  renderGList();
+  const fresh=gNotifs.filter(n=>!gSeen.has(n.id));
+  fresh.forEach(n=>gSeen.add(n.id));localStorage.setItem('ls_gseen',JSON.stringify([...gSeen].slice(-300)));
+  const imp=fresh.find(n=>n.source==='telematics'&&n.severity==='high'&&n.status==='open');
+  if(imp)showImpact(imp);
+  if('Notification' in window&&Notification.permission==='granted'&&gStatus&&gStatus.consents.notifications){
+    const reg=await swReg();fresh.filter(n=>n.severity!=='informational').forEach(n=>{const o={body:n.body.slice(0,180),tag:n.id,icon:'/icon.svg',data:{url:'/?alerts=1'}};
+      if(reg&&reg.showNotification)reg.showNotification(n.title,o);else new Notification(n.title,o)})}}
+function srcName(s){return {engine_audio:'EngineSense',telematics:'ImpactSense',weather:'GeoGuard · weather',disaster:'GeoGuard · disaster alert'}[s]||s}
+function renderGList(){
+  $('gList').innerHTML=gNotifs.length?gNotifs.map(n=>{const w=n.why||{};return `<div class="gn ${n.severity} ${n.read?'':'unread'}" id="gn-${n.id}" onclick="gRead('${n.id}')">
+    <div class="t">${esc(n.title)}</div>
+    <div class="m"><span class="sev ${n.severity}">${SEV[n.severity]||n.severity}</span>${n.simulated?'<span class="simtag">SIMULATED</span>':'<span class="livetag">LIVE</span>'}<span>${esc(srcName(n.source))}</span><span>· ${ago(n.created_at)}</span>${n.vehicle?`<span>· 🚗 ${esc(n.vehicle)}</span>`:''}</div>
+    <div>${esc(n.body)}</div>
+    ${n.recommended_action?`<div class="rec">👉 <b>Recommended:</b> ${esc(n.recommended_action)}</div>`:''}
+    ${n.status==='open'||n.status==='in_conversation'?`<div class="acts">${n.actions.map(a=>`<button class="gb${/damaged|affected|emergency/.test(a)?' p':''}" onclick='event.stopPropagation();gRespond(${JSON.stringify(n.id)},${JSON.stringify(a).replace(/'/g,"&#39;")})'>${esc(a)}</button>`).join('')}</div>`:`<div class="msg">${esc({safe:'You told us you are safe.',false_positive:'Marked as a false alarm.',dismissed:'Dismissed.',emergency_info:'Emergency numbers shown.'}[n.status]||'')}</div>`}
+    <div class="msg" id="gm-${n.id}" style="display:none"></div>
+    <details onclick="event.stopPropagation()"><summary>Why am I seeing this?</summary>
+     <div><b>Event source:</b> ${esc(w.event_source||'')}</div><div><b>Detected signal:</b> ${esc(w.detected_signal||'')}</div>
+     <div><b>Why we notified you:</b> ${esc(w.reason||'')}</div><div><b>Your policy:</b> ${esc(w.policy||'')}</div>
+     <div><b>Next steps:</b><ul>${(w.next_steps||[]).map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>
+     <div><b>Uncertainty and limitations:</b><ul>${(w.limitations||[]).map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>
+     ${w.escalation?`<div><b>Human review:</b> ${esc(w.escalation)}</div>`:''}</details></div>`}).join('')
+    :'<div style="color:#888;font-size:14px">No Guardian notifications yet. Open 🛡️ Guardian to check your engine, a drive or the weather.</div>'}
+async function gRead(id){const n=gNotifs.find(x=>x.id===id);if(!n||n.read)return;
+  try{await gFetch(`/notifications/${id}/read`,{method:'PATCH',headers:H()});n.read=true;const el=$('gn-'+id);el&&el.classList.remove('unread');
+    const un=gNotifs.filter(x=>!x.read).length;$('badgeSide').textContent=un||'';$('badgeTop').textContent=un||''}catch(e){}}
+async function gRespond(id,action){
+  try{const d=await gFetch(`/notifications/${id}/respond`,{method:'POST',headers:H(),body:JSON.stringify({action})});
+    $('impactModal').style.display='none';
+    if(d.open_chat){openGuardianChat(d);gPoll();return}
+    const m=$('gm-'+id);if(m){m.style.display='';m.innerHTML=fmt(d.message)}
+    if(d.status==='emergency_info'||!m){alert(plain(d.message))}
+    gPoll()}catch(e){alert(e.message)}}
+function openGuardianChat(d){
+  document.body.classList.remove('guard','alerts','menu');conv=d.conversation_id;pending=[];renderPending();
+  log.innerHTML=`<div id="banner"></div><div class="ctxbar">🛡️ <b>From LaneSure Guardian:</b> ${esc(d.context_label||'')}</div>`;
+  render(d.reply)}
+function showImpact(n){
+  $('impSub').textContent=`${n.vehicle||''} · ${n.simulated?'simulated telematics':'telematics'} · ${new Date(n.created_at*1000).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}`;
+  $('impActs').innerHTML=n.actions.map(a=>`<button class="gb${a==='I need emergency assistance'?' rec':a==='My vehicle is damaged'?' p':''}" onclick='gRespond(${JSON.stringify(n.id)},${JSON.stringify(a).replace(/'/g,"&#39;")})'>${esc(a)}</button>`).join('');
+  $('impactModal').style.display='flex'}
 </script></body></html>

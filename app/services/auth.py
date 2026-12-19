@@ -29,7 +29,11 @@ def resolve(identifier):
     digits = re.sub(r"\D", "", ident)
     if len(digits) >= 10:
         c = db.find_customer_by_phone(digits)
-        return c and {"id": c["customer_id"], "name": c["full_name"], "role": "customer", "title": "customer"}
+        if c:
+            return {"id": c["customer_id"], "name": c["full_name"], "role": "customer", "title": "customer"}
+        from services import alerts
+        n = alerts.find_signup_by_phone(digits)
+        return n and {"id": n["customer_id"], "name": n["full_name"], "role": "customer", "title": "new customer"}
     if re.fullmatch(r"CU-\d{5}", ident.upper()):  # demo convenience: customer ID
         c = db.customer(ident.upper())
         return c and {"id": c["customer_id"], "name": c["full_name"], "role": "customer", "title": "customer"}
@@ -45,10 +49,12 @@ def send_otp(identifier):
 
 
 def verify_otp(identifier, otp):
-    item = PENDING.get(identifier.strip().lower())
-    if not item or item[1] < time.time() or otp != config.DEMO_OTP:
+    """Stateless check (works across serverless instances): the demo OTP, then the identity is resolved again here."""
+    if otp != config.DEMO_OTP:
         return None
-    who = item[0]
+    who = resolve(identifier)
+    if not who or who["role"] not in ("customer", "claims_executive", "claims_manager"):
+        return None
     payload = base64.urlsafe_b64encode(json.dumps({**who, "exp": int(time.time()) + 8 * 3600}).encode()).decode()
     sig = hmac.new(config.SESSION_SECRET.encode(), payload.encode(), hashlib.sha256).hexdigest()
     return f"{payload}.{sig}", who

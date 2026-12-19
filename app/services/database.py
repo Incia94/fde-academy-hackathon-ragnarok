@@ -1,5 +1,6 @@
 """Read-only access to the claims database. Parameterised query functions for everything the agents need, plus a
 guarded path for generated SQL (SELECT only, allowed tables only, role filters applied before execution)."""
+import os
 import re
 import sqlite3
 import threading
@@ -14,7 +15,9 @@ ALLOWED_TABLES = {"customers", "policies", "claims", "claim_items", "surveys", "
 def conn():
     c = getattr(_local, "conn", None)
     if c is None:
-        c = sqlite3.connect(f"file:{config.DB_PATH}?mode=ro", uri=True, check_same_thread=False)
+        # immutable=1 on serverless hosts: the file system is read-only, so SQLite must never try to lock or journal.
+        flags = "mode=ro&immutable=1" if os.environ.get("SERVERLESS") or os.environ.get("VERCEL") else "mode=ro"
+        c = sqlite3.connect(f"file:{config.DB_PATH}?{flags}", uri=True, check_same_thread=False)
         c.row_factory = sqlite3.Row
         c.execute("PRAGMA query_only = ON")
         _local.conn = c

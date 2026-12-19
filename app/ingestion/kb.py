@@ -11,7 +11,8 @@ import time
 import config
 from ingestion import chunker, parsers, registry
 
-KB_CACHE = os.path.join(config.CACHE_DIR, "kb.pickle")
+# On read-only serverless hosts the cache goes to /tmp (writable, per instance).
+KB_CACHE = os.path.join("/tmp" if os.environ.get("SERVERLESS") or os.environ.get("VERCEL") else config.CACHE_DIR, "kb.pickle")
 KB_VERSION = "10"
 
 

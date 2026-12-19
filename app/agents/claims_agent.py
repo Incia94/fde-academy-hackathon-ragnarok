@@ -328,9 +328,24 @@ def my_claims(customer_id):
         return {"answer": "I can't find any claims on your policies.", "value": None, "sources": ["database: claims, policies"]}
     if len(open_) == 1 or (not open_ and len(cl) == 1):
         return status((open_ or cl)[0]["claim_no"], "customer")
-    lst = ", ".join(f"{c['claim_no']} ({c['status']})" for c in (open_ or cl))
-    return {"answer": f"You have more than one claim{' open' if open_ else ''}: {lst}. Which claim do you mean?",
-            "value": None, "sources": ["database: claims, policies", "16_Motor_Claims_Manual_2026.pdf, section 14.5"]}
+    pick = open_ or cl
+    lst = ", ".join(f"{c['claim_no']} ({c['status']})" for c in pick)
+    nos = [c["claim_no"] for c in pick]
+    return {"answer": f"You have {len(pick)} claims{' open' if open_ else ''}: {lst}. Which one would you like me to check, "
+                      f"or shall I go through {'both' if len(pick) == 2 else 'all of them'}?",
+            "value": None, "sources": ["database: claims, policies", "16_Motor_Claims_Manual_2026.pdf, section 14.5"],
+            "quick_replies": nos + ["Both" if len(pick) == 2 else "All of them"], "_choices": {"kind": "claim", "items": nos}}
+
+
+def several_status(claim_nos, role):
+    parts, srcs = [], []
+    for n in claim_nos:
+        r = status(n, role)
+        parts.append(r["answer"])
+        srcs += r.get("sources", [])
+    return {"answer": "Here's where each one stands:\n\n" + "\n\n".join("• " + p for p in parts),
+            "value": None, "sources": list(dict.fromkeys(srcs)), "_choices": {"kind": "claim", "items": list(claim_nos)},
+            "quick_replies": [f"How much will I get on {n}?" for n in claim_nos][:2]}
 
 
 STATUS_WORDS = [("waiting for a claims manager", "referred"), ("referred", "referred"), ("with a manager", "referred"),
@@ -465,3 +480,150 @@ def overview(R, kb, claim_no, role, via=None):
     if via:
         srcs = ["database: claims", via]
     return {"answer": text, "value": st, "sources": srcs, "trace": {"agents": ["claims", "policy"], "policy_version": w["version"]}}
+
+
+# ------------------------------------------------------------------ customer-facing wording
+NEXT_STEP = {"intimated": "A surveyor will be assigned and will contact you to inspect the car or review photos.",
+             "surveyed": "The survey is done; the claims desk is now agreeing the parts and labour with the garage.",
+             "assessed": "Parts and labour are agreed; the payable amount is awaiting approval.",
+             "referred": "It's with a Claims Manager for review; you'll hear from us once they've looked at it.",
+             "approved": "The payable amount is approved and the payment is being processed.",
+             "settled": "It has been paid.", "rejected": "It was not accepted."}
+PLAIN = {"intimated": "registered and waiting for the survey", "surveyed": "surveyed", "assessed": "assessed",
+         "referred": "with a Claims Manager for review", "approved": "approved", "settled": "settled", "rejected": "closed without payment"}
+ACCIDENT_WORDS = re.compile(r"\b(hit|crash\w*|accident|collid\w*|bang\w*|rammed|damaged|dent\w*|broke\w*|smash\w*)\b", re.I)
+
+
+def customer_status(claim_no, user_id, q=""):
+    """Status in plain, warm words for the policyholder, with what happens next."""
+    base = status(claim_no, "customer")
+    c = db.claim(claim_no)
+    pol = db.policy(c["policy_no"]) or {}
+    cust = db.customer(user_id) or {}
+    first = (cust.get("full_name") or "").split()[0] if cust.get("full_name") else ""
+    st = c["status"]
+    lines = []
+    if ACCIDENT_WORDS.search(q or ""):
+        lines.append(f"I'm sorry to hear about the accident{', ' + first if first else ''}. I hope everyone is okay.")
+    car = f" for your {pol.get('make', '')} {pol.get('model', '')}".rstrip() if pol else ""
+    lines.append(f"I've found your claim {claim_no}{car}. It's {PLAIN.get(st, st)}"
+                 + (f" (reported on {c['intimation_date']})" if st == "intimated" else "") + ".")
+    if st == "settled":
+        lines[-1] = base["answer"].replace(f"Claim {claim_no} is settled: paid.", f"Your claim {claim_no}{car} is settled.")
+    elif st == "rejected" and c.get("rejection_reason"):
+        lines.append(f"The reason recorded is: {c['rejection_reason']}.")
+    else:
+        lines.append(NEXT_STEP.get(st, ""))
+    if st in ("intimated", "surveyed"):
+        lines.append("Keep photos of the damage and the garage's estimate handy; they help things move faster.")
+    chips = ["Can it be assessed on photos?", "How much will I get?"] if st in ("intimated", "surveyed", "assessed") else []
+    return {**base, "answer": " ".join(l for l in lines if l), "quick_replies": chips}
+
+
+def customer_survey(R, kb, claim_no, user_id, q=""):
+    """Will my claim be assessed on photos or need an in-person survey? Same rules as physical_survey, customer words."""
+    r = physical_survey(R, kb, claim_no)
+    c = db.claim(claim_no)
+    from agents import policy_agent
+    pl = policy_agent.photo_limit(R, "", on=today(), cause="collision" if c["cause"] == "collision" else "flood")
+    lim = pl["value"] if pl else None
+    est = c.get("estimate_amount")
+    t = mm.chat_loss_time(kb, claim_no)
+    cust = db.customer(user_id) or {}
+    first = (cust.get("full_name") or "").split()[0] if cust.get("full_name") else ""
+    parts = []
+    if r["value"] == "yes":
+        why = []
+        if t and "night-time" in r["answer"]:
+            why.append(f"the accident happened at night ({t['time']}), and LaneSure's rules ask for a surveyor to inspect the "
+                       "car in person for every accident between 11 PM and 5 AM, whatever the estimate")
+        if "odometer" in r["answer"]:
+            why.append("the car's mileage on file means a Claims Manager reviews the claim first")
+        if lim and est and est > lim:
+            why.append(f"the estimate (₹{inr(est)}) is above the ₹{inr(lim)} limit for photo assessment")
+        within = (f"An estimate of about ₹{inr(est)} would normally be within the ₹{inr(lim)} limit for assessment on photos, "
+                  "but " if (lim and est and est <= lim) else "")
+        parts.append(f"{within}{'in your case ' if within else 'Your claim needs an in-person survey: '}{'; and '.join(why) or 'the rules need an in-person survey'}.")
+        parts.append("A surveyor will contact you to fix a time; keeping the car at the garage makes that quickest.")
+    else:
+        parts.append(f"Yes. An estimate of about ₹{inr(est)} is within the ₹{inr(lim)} limit, so it can be assessed on photos "
+                     "without an in-person survey. Please share clear photos of the damage, one showing the number plate and "
+                     "one showing the odometer." if lim and est else "Yes, it can be assessed on photos.")
+    if re.search(r"\b(by|before|on|till|until)\s+(monday|tuesday|wednesday|thursday|friday|saturday|sunday|tomorrow|next week)\b|"
+                 r"\bneed (the|my) car back\b|\burgent\w*\b|\bas soon as\b", q or "", re.I):
+        parts.append(f"I understand you need the car back soon{', ' + first if first else ''}. I can't promise a date, because "
+                     "the survey and the garage's repair time decide it, but LaneSure settles a claim within 7 days of "
+                     "receiving the last document it needs. I can ask a customer executive to keep an eye on it.")
+    return {"answer": " ".join(parts), "value": r["value"], "sources": r["sources"],
+            "quick_replies": ["Connect me to a customer executive", "Check my claim status"]}
+
+
+# ------------------------------------------------------------------ "garages in Pune"
+GARAGE_ASK = re.compile(r"\b(garages?|workshops?|service cent(er|re)s?|repair shops?|body shops?|mechanics?|cashless repair)\b", re.I)
+LIST_INTENT = re.compile(r"\b(list|show|which|where|nearest|near( me)?|nearby|any|what are|recommend|suggest|find|good|best|"
+                         r"batao|dikhao|kaha|kahan|available|there a|in your network|network garages?)\b", re.I)
+NOT_A_LIST = re.compile(r"\bG-\d{3}\b|labour|labor|rate|tier|multiplier|\btow\w*|flatbed|hauled|reimburs\w*|how much|\bmost\b|"
+                        r"\blimit\b|\bpay\w*|\bcost\w*|estimate|what is a network garage|meaning|define|definition", re.I)
+
+
+def garage_city(q, user_id=None, role=None):
+    """Returns the city a garage-list question is about, "?" when we should ask which city, or None if this isn't one."""
+    if not GARAGE_ASK.search(q) or NOT_A_LIST.search(q):
+        return None
+    cities = sorted({r["city"] for r in db.q("SELECT DISTINCT city FROM garages")}, key=len, reverse=True)
+    for c in cities:
+        if re.search(r"\b" + re.escape(c) + r"\b", q, re.I):
+            return c
+    if not LIST_INTENT.search(q):
+        return None
+    if role == "customer":
+        city = (db.customer(user_id) or {}).get("city")
+        if not city:
+            try:
+                from services import alerts
+                city = (alerts._signup_profile(user_id) or {}).get("city")
+            except Exception:
+                city = None
+        if city and city in cities:
+            return city
+    return "?"
+
+
+def ask_garage_city():
+    cities = sorted({r["city"] for r in db.q("SELECT DISTINCT city FROM garages")})
+    return {"answer": "Sure, which city should I look in? LaneSure has network garages in " + ", ".join(cities) + ".",
+            "value": None, "sources": ["database: garages"], "quick_replies": [f"Garages in {c}" for c in cities[:6]]}
+
+
+def garages_in_city(R, city, role="customer", q=""):
+    rows = db.q("SELECT * FROM garages WHERE city = ? ORDER BY rating DESC", city)
+    if not rows:
+        return {"answer": f"I couldn't find any LaneSure network garages in {city}. A customer executive can suggest the "
+                          "nearest one.", "value": 0, "sources": ["database: garages"],
+                "quick_replies": ["Connect me to a customer executive"]}
+    cashless, other, srcs = [], [], ["database: garages"]
+    for g in rows:
+        st = garage_status(R, g["garage_id"])
+        (cashless if st["value"] == "yes" else other).append(g)
+        srcs += st["sources"][:1]
+    star = lambda g: f"★ {g['rating']:.1f}" if g.get("rating") is not None else ""  # noqa: E731
+    lines = []
+    if re.search(r"\bany\b.{0,20}garage|cashless repair", q or "", re.I):
+        lines += ["Cashless repair is available only at a network garage that is cashless on the day the repair is "
+                  "authorised. At any other garage you pay the bill and LaneSure reimburses you after the claim is settled.", ""]
+        srcs.append("01_Policy_Wording_Private_Car_v4.pdf, clause F4")
+    lines += [f"Here are LaneSure's network garages in {city} ({len(rows)}), best rated first:"]
+    if cashless:
+        lines += ["", f"**✅ Cashless today ({len(cashless)})**", "LaneSure pays the garage directly; you pay only your share "
+                      "(deductibles and anything not covered)."]
+        lines += [f"• {g['name']} | {star(g)} | {g['garage_id']}" for g in cashless]
+    if other:
+        lines += ["", f"**🔁 Not cashless right now ({len(other)})**", "You can still repair here: you pay the garage and "
+                      "LaneSure reimburses you after the claim is settled."]
+        lines += [f"• {g['name']} | {star(g)} | {g['garage_id']}" for g in other]
+    lines += ["", "Tip: tell the garage your claim number when you drop the car off, and keep the estimate and photos."]
+    if role != "customer":
+        lines.append(f"(Cashless status as of today from the garage register and its later network notices; {city} is "
+                     f"city tier {rows[0]['city_tier']} for labour rates.)")
+    return {"answer": "\n".join(lines), "value": None, "sources": list(dict.fromkeys(srcs)),
+            "quick_replies": ["Accident assistance", "Check my claim status"] if role == "customer" else []}

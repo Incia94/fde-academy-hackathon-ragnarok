@@ -8,14 +8,25 @@ import re
 from llm import gateway
 from services import voice
 
+# Every Indian script. Devanagari covers Hindi, Marathi, Nepali, Konkani, Maithili, Bodo, Dogri and Sanskrit; Bengali
+# script covers Bengali and Assamese; Perso-Arabic covers Urdu, Kashmiri and Sindhi. Where a script is shared, Sarvam's
+# own language identification (source 'auto') decides the exact language.
 SCRIPTS = [("hi-IN", r"[\u0900-\u097F]"), ("bn-IN", r"[\u0980-\u09FF]"), ("pa-IN", r"[\u0A00-\u0A7F]"),
            ("gu-IN", r"[\u0A80-\u0AFF]"), ("od-IN", r"[\u0B00-\u0B7F]"), ("ta-IN", r"[\u0B80-\u0BFF]"),
-           ("te-IN", r"[\u0C00-\u0C7F]"), ("kn-IN", r"[\u0C80-\u0CFF]"), ("ml-IN", r"[\u0D00-\u0D7F]")]
+           ("te-IN", r"[\u0C00-\u0C7F]"), ("kn-IN", r"[\u0C80-\u0CFF]"), ("ml-IN", r"[\u0D00-\u0D7F]"),
+           ("ur-IN", r"[\u0600-\u06FF]"), ("mni-IN", r"[\uABC0-\uABFF]"), ("sat-IN", r"[\u1C50-\u1C7F]")]
+# Mayura (conversational, code-mixed, auto-detect) covers these; Sarvam-Translate covers all 22 scheduled languages.
+MAYURA = {"en-IN", "hi-IN", "bn-IN", "gu-IN", "kn-IN", "ml-IN", "mr-IN", "od-IN", "pa-IN", "ta-IN", "te-IN"}
+ALL_22 = {"as-IN", "bn-IN", "brx-IN", "doi-IN", "gu-IN", "hi-IN", "kn-IN", "ks-IN", "kok-IN", "mai-IN", "ml-IN", "mni-IN",
+          "mr-IN", "ne-IN", "od-IN", "pa-IN", "sa-IN", "sat-IN", "sd-IN", "ta-IN", "te-IN", "ur-IN"}
 HINGLISH = re.compile(r"\b(mera|mere|meri|mujhe|kitna|kitni|kitne|kya|hai|hain|agar|katega|kategi|mein|nahi|nahin|kaise|"
                       r"kab|kyun|batao|bataiye|chahiye|milega|milegi|hoga|karna|karo|gaya|gayi|wala|wali|abhi|aur|"
                       r"lekin|kripya|dijiye|pe|par|ka|ki|ke)\b", re.I)
 NAMES = {"hi-IN": "Hindi", "bn-IN": "Bengali", "pa-IN": "Punjabi", "gu-IN": "Gujarati", "od-IN": "Odia",
          "ta-IN": "Tamil", "te-IN": "Telugu", "kn-IN": "Kannada", "ml-IN": "Malayalam", "mr-IN": "Marathi",
+         "as-IN": "Assamese", "ur-IN": "Urdu", "ks-IN": "Kashmiri", "sd-IN": "Sindhi", "ne-IN": "Nepali", "kok-IN": "Konkani",
+         "mai-IN": "Maithili", "brx-IN": "Bodo", "doi-IN": "Dogri", "sa-IN": "Sanskrit", "mni-IN": "Manipuri (Meitei)",
+         "sat-IN": "Santali",
          "hinglish": "Hinglish (Hindi in Roman script, mixed with English)", "en-IN": "English"}
 LOCK = re.compile(r"(?:₹|Rs\.?\s?)[\d,]+|CL-\d{2}-\d{7}|LS-PC-\d{2}-\d{6}|\bG-\d{3}\b|\b(?:CU|ST)-\d{3,5}\b|"
                   r"\d{1,3}(?:,\d{2,3})+|\d+(?:\.\d+)?\s?%|\b\d{4}-\d{2}-\d{2}\b|\b\d{1,2} (?:January|February|March|"
@@ -61,7 +72,10 @@ def to_english(question, lang):
         return question, lang, None
     locked, found = _lock(question)
     sarvam_src = "hi-IN" if lang == "hinglish" else lang
-    res = voice.translate_full(locked, "auto", "en-IN")
+    if sarvam_src in MAYURA:
+        res = voice.translate_full(locked, "auto", "en-IN")
+    else:  # Urdu, Meitei, Santali and the other scheduled languages: Sarvam-Translate with the detected script language
+        res = voice.translate_full(locked, sarvam_src, "en-IN", model="sarvam-translate:v1")
     if res and res.get("text"):
         detected = res.get("source") or sarvam_src
         if lang == "hinglish":
@@ -106,8 +120,10 @@ def _translate_piece(answer, lang):
     locked, found = _lock(answer)
     if lang == "hinglish":
         res = voice.translate_full(locked, "en-IN", "hi-IN", hinglish=True)
-    else:
+    elif lang in MAYURA:
         res = voice.translate_full(locked, "en-IN", lang)
+    else:
+        res = voice.translate_full(locked, "en-IN", lang, model="sarvam-translate:v1")
     if res and res.get("text"):
         un = _unlock(res["text"], found)
         if un:
